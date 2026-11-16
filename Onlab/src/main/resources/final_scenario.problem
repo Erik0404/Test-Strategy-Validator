@@ -107,6 +107,15 @@ class EmergencyStop extends Event {
 }
 
 
+% The concrete individuals of the system. Declaring them as atoms makes their names
+% usable as constants inside pred / error bodies (otherwise Refinery 0.2.0 reads an
+% unknown-looking name in a rule body as a fresh variable).
+atom t1, sys1, p1, p2, p3, p4, p5, NearObcu, FarObcu, NearOd, FarOd, screen,
+     TMC, PIC, WCU1, WCU2, screenPort, TMCPort, PICPort, WCU1Port, WCU2Port,
+     NearObcuPort, FarObcuPort, NearAtp, FarAtp, NearAtpPort, FarAtpPort, NearAto,
+     FarAto, NearAtoPort, FarAtoPort, NearHmi, FarHmi, NearHmiPort, FarHmiPort,
+     NearOVa, FarOVa, NearOVb, FarOVb.
+
 Train(t1).
 System(sys1).
 software(t1, sys1).
@@ -482,54 +491,51 @@ scope ObstacleDetected = 0..1,
 
 scope EmergencyBubble = 0..1,
       EvacuationBubble = 0..1.
-// Your syntax-perfect Datalog code here, every new name prefixed with gen_
-pred gen_hasObstacleOrAlarm(EmergencyStop e) <->
-    emCause(e, oc), ObstacleDetected(oc);
-    emCause(e, pa), PassengerAlarm(pa).
+// --- helper predicates -------------------------------------------------
+pred gen_hasEvacuationBubbleInObcPort(obcPort op) <->
+    obcAllowedBubbles(op, b),
+    EvacuationBubble(b).
 
-pred gen_emergencyBubblesSent(Port p) <->
-    hasEmergencyBubble(p),
-    isEmergencyTargetPort(p).
+pred gen_passengerAlarmAtPlatform(EmergencyStop e) <->
+    emCause(e, c),
+    PassengerAlarm(c),
+    emergencyAtPlatform(e).
 
-error gen_missingEmergencyBubbles(Train t) <->
-    trainEvent(t, e),
+pred gen_obstacleDetectedEmergency(EmergencyStop e) <->
+    emCause(e, c),
+    ObstacleDetected(c).
+
+// --- Requirement: PassengerAlarm + WithinStoppingWindow -> EvacuationBubble
+//     must be shown on the ControlScreen of both OnBoardComputers ----------
+error gen_missingEvacuationBubbleOnControlScreen(obcPort op) <->
+    trainEvent(_, e),
     EmergencyStop(e),
-    gen_hasObstacleOrAlarm(e),
-    !gen_emergencyBubblesSent(TMCPort),
-    !gen_emergencyBubblesSent(PICPort),
-    !gen_emergencyBubblesSent(screenPort),
-    !gen_emergencyBubblesSent(WCU1Port),
-    !gen_emergencyBubblesSent(WCU2Port).
+    gen_passengerAlarmAtPlatform(e),
+    isTargetObcPort(op),
+    !gen_hasEvacuationBubbleInObcPort(op).
 
-error gen_noArrivalDuringEmergency() <->
-    hasEmergencyStop(), ArrivalEvent(_).
+// --- Requirement: ObstacleDetected -> NO EvacuationBubble on any
+//     ControlScreen -------------------------------------------------------
+error gen_evacuationBubbleOnControlScreenDuringObstacle(obcPort op) <->
+    trainEvent(_, e),
+    EmergencyStop(e),
+    gen_obstacleDetectedEmergency(e),
+    isTargetObcPort(op),
+    gen_hasEvacuationBubbleInObcPort(op).
 
-error gen_noDepartureDuringEmergency() <->
-    hasEmergencyStop(), DepartureEvent(_).
-
-error gen_noStandstillDuringEmergency() <->
-    hasEmergencyStop(), StandstillBubble(_).
-
-error gen_wrongDoorStateForEvacuation(EmergencyStop e) <->
-    emergencyAtPlatform(e),
-    emDoors(e, d),
-    DoorsClosed(d).
-
-error gen_wrongDoorStateForNonEvacuation(EmergencyStop e) <->
-    emergencyBetweenPlatforms(e),
-    emDoors(e, d),
-    DoorsOpen(d).
-
-error gen_missingEvacuationBubbles(Train t) <->
-    trainEvent(t, e),
-    emergencyAtPlatform(e),
-    !hasEvacuationBubble(PICPort),
-    !hasEvacuationBubble(screenPort).
-
-error gen_unexpectedEvacuationBubble() <->
-    evacuationWithoutPlatformEmergency().
-Train(t1).
-System(sys1).
-software(t1, sys1).
-Arrival(a1).
-trainEvent(t1, a1).
+Arrival(obj1).
+ZeroSpeed(obj2).
+WithinStoppingWindow(obj3).
+DoorsOpen(obj4).
+trainEvent(t1, obj1).
+arrSpeed(obj1, obj2).
+arrWindow(obj1, obj3).
+arrDoors(obj1, obj4).
+ArrivalEvent(obj5).
+allowedBubbles(screenPort, obj5).
+allowedBubbles(TMCPort, obj5).
+allowedBubbles(PICPort, obj5).
+StandstillBubble(obj6).
+allowedBubbles(screenPort, obj6).
+allowedBubbles(TMCPort, obj6).
+allowedBubbles(PICPort, obj6).

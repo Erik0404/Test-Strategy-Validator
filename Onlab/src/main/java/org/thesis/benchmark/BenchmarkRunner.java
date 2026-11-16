@@ -84,6 +84,7 @@ public class BenchmarkRunner {
         this.model = model;
     }
 
+    // Indítja a BenchmarkRunner-t, ez fogja át az egész futtatást és LLM hívást
     public void run(String datasetPath, String metaModelPath, String groundTruthPath, String outputCsvPath)
             throws Exception {
         String jsonDataset = Files.readString(Paths.get(datasetPath));
@@ -123,7 +124,7 @@ public class BenchmarkRunner {
                     + "Base_Covered_Item_Ids,Covered_Item_Ids,Infeasible_Negative_Ids,Error_Log");
 
             for (Map<String, String> reqData : requirements) {
-                runSingleRequirementBenchmark(reqData, metaModel, csvWriter);
+                runSingleRequirementBenchmark(reqData, metaModel, csvWriter); // Követelményenkénti benchmark futás
             }
         }
         System.out.println("Benchmark kesz! Eredmenyek kimentve: " + outputCsvPath);
@@ -187,7 +188,7 @@ public class BenchmarkRunner {
         String requirementText = reqData.get("text");
         RequirementGroundTruth gt = groundTruth.get(reqId);
         if (gt == null) {
-            System.out.println("[!] Nincs ground truth bejegyzes ehhez: " + reqId + " - kihagyva.");
+            System.out.println("Nincs ground truth bejegyzes ehhez: " + reqId + " - kihagyva.");
             return;
         }
         String reference = references.get(reqId);
@@ -242,8 +243,8 @@ public class BenchmarkRunner {
                     for (ExcludedScenario scenario : excluded) {
                         auditWriter.printf("%% %s | run %d | iteration %d | %s %s%n%s%n%n",
                                 reqId, runIndex, iter, scenario.id(), scenario.covers(), scenario.facts().strip());
-                    }
-                    auditWriter.flush();
+                    } // Kiírjuk az adatokat
+                    auditWriter.flush(); //Azonnal lemezre írás
 
                     // A teszt-keszlet az LLM altal tervezett szcenariok peldanymodelljeinek unioja (uj viselkedesnel
                     // a rejtett referenciaval kiegeszitett, "valodi" rendszeren megoldva).
@@ -370,8 +371,8 @@ public class BenchmarkRunner {
         }
         String trueSystem = reference == null ? metaModel : metaModel + "\n" + reference;
 
-        // 2) Minden tesztszcenariot kulon oldunk meg a metamodell + a megszoritasok tetejen.
-        //    Az osszes elutasitott szcenariot egyszerre jelezzuk vissza, hogy egy javitasi kor eleg legyen.
+        // Minden tesztszcenariot kulon oldunk meg a metamodell + a megszoritasok tetejen.
+        // Az osszes elutasitott szcenariot egyszerre jelezzuk vissza, hogy egy javitasi kor eleg legyen.
         JsonNode scenarios = root.path("testScenarios");
         if (!scenarios.isArray() || scenarios.isEmpty()) {
             throw new IllegalStateException("The answer contained no testScenarios.");

@@ -1,0 +1,8 @@
+% Negative test scenarios excluded as infeasible by construction.
+% Each scenario below is unsatisfiable already with the STRUCTURE of the system metamodel
+% (classes, references, multiplicities, instances, scopes; error predicates disabled; the
+% generated constraints not included). The full metamodel only adds constraints, so the
+% scenario is unsatisfiable there too. Reproduce one by saving it to a file and running:
+%   gradlew run --args="explore <file> 1"
+% Refinery answers: "Model generation problem is unsatisfiable".
+

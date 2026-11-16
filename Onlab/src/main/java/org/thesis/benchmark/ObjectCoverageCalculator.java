@@ -11,25 +11,40 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * Objektum- és reláció-lefedettséget számító segédosztály (Utility Class).
+ * Összehasonlítja a generált példánymodelleket (gráfokat) az elvárt "Ground Truth" elemekkel.
+ * A 'final' kulcsszó miatt nem származtatható belőle gyerekosztály.
+ */
 public final class ObjectCoverageCalculator {
 
+    //Reguláris kifejezés predikátumok felismerésére.
     private static final Pattern FACT_PATTERN =
             Pattern.compile("^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\((.*)\\)\\s*$");
 
+    /**
+     * Privát konstruktor: megakadályozza, hogy az osztályt példányosítsák (new ObjectCoverageCalculator()),
+     * mivel csak statikus metódusai vannak.
+     */
     private ObjectCoverageCalculator() {
     }
 
+    /**
+     * Egy teljes tesztkészlet (suite) kiértékelésének eredményét tároló adatosztály.
+     */
     public static final class SuiteCoverage {
-        public String reqId;
-        public int suiteSize;
-        public List<String> itemIds = new ArrayList<>();
-        public boolean[] covered = new boolean[0];
-        public List<boolean[]> perModel = new ArrayList<>();
+        public String reqId; // A vizsgált követelmény azonosítója
+        public int suiteSize; // Hány példánymodellből áll a vizsgált tesztkészlet
+        public List<String> itemIds = new ArrayList<>(); // Az elvárt Ground Truth elemek (kritériumok) azonosítóinak listája
+        public boolean[] covered = new boolean[0]; // Összesített lefedettség: a covered[i] igaz, ha LEGALÁBB EGY modell lefedte az i-edik elvárást
+        public List<boolean[]> perModel = new ArrayList<>(); // Modellenkénti részletes lefedettség: minden modellhez tartozik egy külön boolean[] tömb
 
+        // Az összes elvárt Ground Truth kritérium darabszáma.
         public int totalItems() {
             return itemIds.size();
         }
 
+        // A ténylegesen lefedett kritériumok darabszáma (ahol covered[i] == true).
         public int coveredItems() {
             int n = 0;
             for (boolean b : covered) {
@@ -38,10 +53,14 @@ public final class ObjectCoverageCalculator {
             return n;
         }
 
+        // A lefedettség százalékos értéke.
+        // Ha 0 elvárt elem van, 0.0-t ad vissza (elkerülve a nullával való osztást).
         public double coveragePct() {
             return totalItems() == 0 ? 0.0 : 100.0 * coveredItems() / totalItems();
         }
 
+        // A sikeresen lefedett kritériumok szöveges azonosítói (pl. ["C1", "C2"]).
+        // A LinkedHashSet megőrzi az eredeti beszúrási sorrendet.
         public Set<String> coveredIds() {
             Set<String> ids = new LinkedHashSet<>();
             for (int i = 0; i < itemIds.size(); i++) {
@@ -50,6 +69,7 @@ public final class ObjectCoverageCalculator {
             return ids;
         }
 
+        // A lefedetlenül maradt kritériumok szöveges azonosítói.
         public Set<String> uncoveredIds() {
             Set<String> ids = new LinkedHashSet<>();
             for (int i = 0; i < itemIds.size(); i++) {
@@ -58,15 +78,22 @@ public final class ObjectCoverageCalculator {
             return ids;
         }
 
+        /**
+         * Megszámolja, hány "hasznos" modell van a készletben.
+         * Egy modell akkor számít contributing-nak, ha lefed legalább egy olyan
+         * új kritériumot, amelyet a listában előtte lévő modellek még nem fedtek le.
+         */
         public int contributingModels() {
+            // Követi, mely kritériumokat fedtük már le az eddigi modellekkel
             boolean[] acc = new boolean[itemIds.size()];
             int contributing = 0;
             for (boolean[] vector : perModel) {
-                boolean adds = false;
+                boolean adds = false; // Jelzi, hogy ez a modell hozott-e új lefedettséget
                 for (int i = 0; i < acc.length; i++) {
+                    // Ha az aktuális modell lefedi az i-edik elemet, ÉS korábban még nem volt lefedve:
                     if (vector[i] && !acc[i]) {
-                        acc[i] = true;
-                        adds = true;
+                        acc[i] = true; // Bejegyezzük, hogy mostantól ez is le van fedve
+                        adds = true; // Ez a modell bizonyítottan hasznos volt
                     }
                 }
                 if (adds) contributing++;
@@ -75,6 +102,13 @@ public final class ObjectCoverageCalculator {
         }
     }
 
+    /**
+     * Fő kiértékelő metódus: összeveti a Ground Truth elvárásokat a generált tesztkészlettel (suite).
+     *
+     * @param groundTruth Az adott követelményhez tartozó elvárt elemek (kritériumok) listája.
+     * @param suite       A generált példánymodellek listája (minden modell String tények halmaza).
+     * @return SuiteCoverage objektum a részletes statisztikákkal.
+     */
     public static SuiteCoverage evaluate(RequirementGroundTruth groundTruth, List<Set<String>> suite) {
         SuiteCoverage result = new SuiteCoverage();
         result.reqId = groundTruth.reqId;

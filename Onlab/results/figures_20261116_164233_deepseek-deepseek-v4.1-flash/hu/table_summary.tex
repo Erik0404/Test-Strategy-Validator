@@ -1,0 +1,21 @@
+% \usepackage{booktabs}
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{A benchmark összesítése követelményenként. Max: a kézi referencia-készlet lefedettsége; Iter.: a formálisan érvényes válaszig szükséges LLM-hívások átlagos száma; LLM lef.: a sikeres futások átlaga (és szórása); Minden futás: az összes futás átlaga, a sikertelen futás 0\,\%-kal számít; $\dagger$: új viselkedés, a lefedettséget a rejtett referenciaszabályokkal kiegészített rendszeren mérjük.}
+  \label{tab:benchmark-summary}
+  \begin{tabular}{llrrrrcrrrr}
+    \toprule
+    Köv. & Nehézség & Elem & Max & Siker & Iter. & Szcen. (LLM / kézi) & LLM lef. [\%] & Minden futás [\%] & Csak solver [\%] & Token [ezer] \\
+    \midrule
+    REQ\_01 & Könnyű & 7 & 7 & 5/5 & 1,4 & 3,6 / 2 & 100,0 $\pm$ 0,0 & 100,0 & n. a. & 24,4 \\
+    REQ\_02 & Közepes & 7 & 7 & 5/5 & 1,2 & 3,2 / 2 & 100,0 $\pm$ 0,0 & 100,0 & n. a. & 18,5 \\
+    REQ\_03 & Közepes & 7 & 7 & 5/5 & 1,2 & 3,2 / 2 & 100,0 $\pm$ 0,0 & 100,0 & n. a. & 17,3 \\
+    REQ\_04 & Nehéz & 7 & 7 & 5/5 & 1,2 & 3,2 / 2 & 100,0 $\pm$ 0,0 & 100,0 & n. a. & 19,0 \\
+    REQ\_05 & Extrém & 10 & 10 & 5/5 & 1,0 & 3,2 / 2 & 100,0 $\pm$ 0,0 & 100,0 & n. a. & 14,9 \\
+    REQ\_06 & Komplex & 22 & 22 & 5/5 & 1,2 & 4,4 / 3 & 100,0 $\pm$ 0,0 & 100,0 & 9,1 & 33,1 \\
+    REQ\_07$^\dagger$ & Közepes & 5 & 5 & 5/5 & 1,0 & 3,0 / 2 & 100,0 $\pm$ 0,0 & 100,0 & n. a. & 19,2 \\
+    REQ\_08$^\dagger$ & Nehéz & 7 & 7 & 5/5 & 1,2 & 4,8 / 3 & 100,0 $\pm$ 0,0 & 100,0 & n. a. & 20,3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

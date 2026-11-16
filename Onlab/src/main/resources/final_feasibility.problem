@@ -107,6 +107,15 @@ class EmergencyStop extends Event {
 }
 
 
+% The concrete individuals of the system. Declaring them as atoms makes their names
+% usable as constants inside pred / error bodies (otherwise Refinery 0.2.0 reads an
+% unknown-looking name in a rule body as a fresh variable).
+atom t1, sys1, p1, p2, p3, p4, p5, NearObcu, FarObcu, NearOd, FarOd, screen,
+     TMC, PIC, WCU1, WCU2, screenPort, TMCPort, PICPort, WCU1Port, WCU2Port,
+     NearObcuPort, FarObcuPort, NearAtp, FarAtp, NearAtpPort, FarAtpPort, NearAto,
+     FarAto, NearAtoPort, FarAtoPort, NearHmi, FarHmi, NearHmiPort, FarHmiPort,
+     NearOVa, FarOVa, NearOVb, FarOVb.
+
 Train(t1).
 System(sys1).
 software(t1, sys1).
@@ -482,8 +491,58 @@ scope ObstacleDetected = 0..1,
 
 scope EmergencyBubble = 0..1,
       EvacuationBubble = 0..1.
-DepartureEvent(depEvent).
-Departure(depEvent).
-trainEvent(t1, depEvent).
-DoorsOpen(doorsOpen).
-depDoors(depEvent, doorsOpen).
+% =====================================================================
+% HIDDEN REFERENCE FORMALIZATION OF REQ_08 (ground truth)
+% =====================================================================
+% Never shown to the LLM. The metamodel (temp.problem) contains no rule
+% about what the ControlScreens display, so this behaviour is NEW for the
+% system. It has to be integrated with the existing emergency rules:
+% the EvacuationBubble itself only exists during an EmergencyStop
+% WithinStoppingWindow (evacuationWithoutPlatformEmergency), and it is
+% always sent to PICPort and screenPort (missingEvacuationBubble).
+% =====================================================================
+
+pred ref_hmiShowsEvacuation(obcPort op) <->
+    obcAllowedBubbles(op, b),
+    EvacuationBubble(b).
+
+pred ref_passengerAlarmAtPlatform() <->
+    trainEvent(_, e),
+    emergencyAtPlatform(e),
+    emCause(e, c),
+    PassengerAlarm(c).
+
+pred ref_obstacleEmergency() <->
+    trainEvent(_, e),
+    EmergencyStop(e),
+    emCause(e, c),
+    ObstacleDetected(c).
+
+error ref_evacuationMissingOnHmi(obcPort op) <->
+    ref_passengerAlarmAtPlatform(),
+    isTargetObcPort(op),
+    !ref_hmiShowsEvacuation(op).
+
+error ref_evacuationOnHmiForObstacle(obcPort op) <->
+    ref_obstacleEmergency(),
+    ref_hmiShowsEvacuation(op).
+
+EmergencyStop(es1).
+ObstacleDetected(ob1).
+WithinStoppingWindow(wsw1).
+DoorsOpen(do1).
+trainEvent(t1, es1).
+emCause(es1, ob1).
+emWindow(es1, wsw1).
+emDoors(es1, do1).
+EmergencyBubble(eb1).
+allowedBubbles(TMCPort, eb1).
+allowedBubbles(PICPort, eb1).
+allowedBubbles(screenPort, eb1).
+allowedBubbles(WCU1Port, eb1).
+allowedBubbles(WCU2Port, eb1).
+EvacuationBubble(ev1).
+allowedBubbles(PICPort, ev1).
+allowedBubbles(screenPort, ev1).
+obcAllowedBubbles(NearHmiPort, ev1).
+obcAllowedBubbles(FarHmiPort, ev1).

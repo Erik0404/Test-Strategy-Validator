@@ -1,0 +1,15 @@
+% \usepackage{booktabs}
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Formalization of the new behaviour. Valid: runs with a formally valid answer (successful/all); the next columns classify the valid answers by comparing the generated constraints with the hidden reference rules; Coverage: mean coverage of the valid runs, measured on the system completed with the hidden reference.}
+  \label{tab:formalization}
+  \begin{tabular}{lrrrrrrr}
+    \toprule
+    Req. & Valid & Equivalent & Too weak & Too strict & Both & Undecided & Coverage [\%] \\
+    \midrule
+    REQ\_07$^\dagger$ & 5/5 & 5 & 0 & 0 & 0 & 0 & 100.0 \\
+    REQ\_08$^\dagger$ & 5/5 & 5 & 0 & 0 & 0 & 0 & 100.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

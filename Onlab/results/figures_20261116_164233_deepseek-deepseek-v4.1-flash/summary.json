@@ -1,0 +1,86 @@
+{
+  "benchmark_csv": "results\\benchmark_results_20261116_164233_deepseek-deepseek-v4.1-flash.csv",
+  "manual_csv": "results\\manual_coverage_20261116_164233.csv",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "runs": 40,
+  "successful_runs": 40,
+  "success_rate": 1.0,
+  "success_rate_ci95_wilson": [
+    0.9123783975415363,
+    1.0
+  ],
+  "mean_coverage_all_runs_pct": 100.0,
+  "mean_iterations_successful": 1.175,
+  "excluded_infeasible_negatives": 0,
+  "runs_with_excluded_scenarios": 0,
+  "llm": {
+    "pooled_recall_vs_manual": 1.0,
+    "n": 40,
+    "pearson_r": 0.9999999999999998,
+    "pearson_p": 2.5770663117920896e-293,
+    "spearman_rho": 1.0,
+    "spearman_p": 0.0
+  },
+  "solver_only": {
+    "pooled_recall_vs_manual": 0.09090909090909091,
+    "n": 1,
+    "pearson_r": null,
+    "pearson_p": null,
+    "spearman_rho": null,
+    "spearman_p": null
+  },
+  "category_coverage_pct": {
+    "llm/cond_neg": 100.0,
+    "llm/cond_pos": 100.0,
+    "llm/exp_neg": 100.0,
+    "llm/exp_pos": 100.0,
+    "manual/cond_neg": 100.0,
+    "manual/cond_pos": 100.0,
+    "manual/exp_neg": 100.0,
+    "manual/exp_pos": 100.0,
+    "solver/cond_neg": 50.0,
+    "solver/cond_pos": 0.0,
+    "solver/exp_neg": 20.0,
+    "solver/exp_pos": 0.0
+  },
+  "existing_behaviour": {
+    "runs": 30,
+    "successful_runs": 30,
+    "success_rate": 1.0,
+    "success_rate_ci95_wilson": [
+      0.886486605238548,
+      1.0
+    ],
+    "mean_coverage_successful_pct": 100.0,
+    "mean_coverage_all_runs_pct": 100.0
+  },
+  "new_behaviour": {
+    "runs": 10,
+    "successful_runs": 10,
+    "success_rate": 1.0,
+    "success_rate_ci95_wilson": [
+      0.7224671969739421,
+      0.9999999999999999
+    ],
+    "mean_coverage_successful_pct": 100.0,
+    "mean_coverage_all_runs_pct": 100.0,
+    "outcomes_of_valid_answers": {
+      "EQUIVALENT": 10,
+      "UNDECIDED": 0,
+      "TOO_STRICT": 0,
+      "TOO_WEAK": 0,
+      "TOO_WEAK_AND_TOO_STRICT": 0
+    },
+    "equivalent_rate_all_runs": 1.0,
+    "equivalent_rate_ci95_wilson": [
+      0.7224671969739421,
+      0.9999999999999999
+    ],
+    "accepted_but_wrong": 0,
+    "accepted_but_wrong_rate": 0.0,
+    "accepted_but_wrong_ci95_wilson": [
+      0.0,
+      0.2775328030260577
+    ]
+  }
+}

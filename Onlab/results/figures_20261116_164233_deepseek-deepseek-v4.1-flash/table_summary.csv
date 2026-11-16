@@ -1,0 +1,9 @@
+Req_ID,Difficulty,Items,Manual_Max,Manual_Scenarios,Runs,Successful_Runs,Mean_Iterations,Mean_LLM_Scenarios,Excluded_Infeasible_Negatives,LLM_Coverage_Mean_Pct,LLM_Coverage_Std_Pct,LLM_Coverage_AllRuns_Pct,Solver_Only_Coverage_Mean_Pct,Mean_Tokens,New_Behaviour,Equivalent_Runs
+REQ_01,Easy,7,7,2,5,5,1.4,3.6,0,100.0,0.0,100.0,,24449.4,False,
+REQ_02,Medium,7,7,2,5,5,1.2,3.2,0,100.0,0.0,100.0,,18523.6,False,
+REQ_03,Medium,7,7,2,5,5,1.2,3.2,0,100.0,0.0,100.0,,17299.6,False,
+REQ_04,Hard,7,7,2,5,5,1.2,3.2,0,100.0,0.0,100.0,,18975.0,False,
+REQ_05,Extreme,10,10,2,5,5,1.0,3.2,0,100.0,0.0,100.0,,14885.6,False,
+REQ_06,Complex,22,22,3,5,5,1.2,4.4,0,100.0,0.0,100.0,9.090909090909092,33062.6,False,
+REQ_07,Medium,5,5,2,5,5,1.0,3.0,0,100.0,0.0,100.0,,19243.8,True,5.0
+REQ_08,Hard,7,7,3,5,5,1.2,4.8,0,100.0,0.0,100.0,,20278.8,True,5.0

@@ -1,0 +1,50 @@
+% \usepackage{graphicx}; \graphicspath{{<path to this folder>/}}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_coverage_per_requirement}
+  \caption{Követelményenkénti objektumlefedettség a kézi referencia-készlet, az LLM által tervezett tesztszcenáriók és a csak solveres abláció (generált megszorítások szcenáriók nélkül) esetén. Oszlop: a sikeres futások átlaga; pont: egyes futások; piros vonal: az összes futás átlaga, a sikertelen futás 0\,\%-kal számít; a csoportok fölött: sikeres/összes futás; zárójelben: a lefedettségi elemek száma; $\dagger$: új viselkedés, a lefedettséget a rejtett referenciával kiegészített rendszeren mérjük.}
+  \label{fig:fig1-coverage-per-requirement}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig2_correlation}
+  \caption{A generált készletek által lefedett elemek száma a kézi készlettel meghatározott elérhető maximum függvényében. Minden pont egy sikeres futás; a szaggatott vonal a tökéletes egyezés; recall: az elérhető elemek lefedett hányada a sikeres futásokra összesítve.}
+  \label{fig:fig2-correlation}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig3_item_categories}
+  \caption{Lefedettség elemkategóriánként (feltétel teljesül, feltétel nem teljesül, elvárt kimenet, tiltott kimenet), az összes követelményre és sikeres futásra összesítve.}
+  \label{fig:fig3-item-categories}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_reliability_and_cost}
+  \caption{(a) A futások kimenete: hányadik próbálkozásra fogadta el a Refinery az LLM válaszát, illetve az utolsó javítási kör után sincs érvényes válasz. (b) Futásonként felhasznált tokenek, az összes javítási körre összegezve.}
+  \label{fig:fig4-reliability-and-cost}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{fig5_suite_size}
+  \caption{Az LLM által tervezett tesztszcenáriók száma készletenként, a kézi minimális készlettel összevetve.}
+  \label{fig:fig5-suite-size}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth,height=0.9\textheight,keepaspectratio]{fig6_items_aggregated}
+  \caption{Az összes követelmény lefedettségi elemei, az azonos objektumok és kapcsolatok szerint összevonva. Cella: azon sikeres futások aránya, amelyekben a generált készlet tanúsította az elemet (k/n); üres: az elem nem tartozik a követelményhez; –: nincs sikeres futás. $\Sigma$: az összes követelményre összesítve (LLM és csak solveres abláció). A kézi referencia-készlet minden elemet lefed. ¬: az objektum vagy kapcsolat hiánya; $\dagger$: új viselkedés.}
+  \label{fig:fig6-items-aggregated}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_formalization}
+  \caption{Az új viselkedés formalizálása: az összes futás kimenete. Minden formálisan érvényes válasz megszorításait a rejtett referenciaszabályokkal vetjük össze minden referenciahelyzetben és minden elvárt kimenetre (lehet-e igaz / lehet-e hamis); túl gyenge: megenged egy, a referencia szerint tiltott állapotot; túl szigorú: tilt egy, a referencia szerint megengedett állapotot. Számok: futások.}
+  \label{fig:fig7-formalization}
+\end{figure}
