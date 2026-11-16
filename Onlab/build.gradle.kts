@@ -8,6 +8,16 @@ version = "1.0-SNAPSHOT"
 
 repositories {
     mavenCentral()
+    maven {
+        name = "refinery-snapshots"
+        url = uri("https://refinery.tools/maven/snapshots/")
+    }
+}
+
+// A Refinery main-branch (SNAPSHOT) buildje az elso letoltes utan rogzitett marad, hogy a kiertekeles alatt
+// minden modell ugyanazzal a Refinery-vel fusson. Frissites: gradlew --refresh-dependencies.
+configurations.all {
+    resolutionStrategy.cacheChangingModulesFor(365, "days")
 }
 
 application {
@@ -21,8 +31,12 @@ tasks.named<JavaExec>("run") {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(23)
+        languageVersion = JavaLanguageVersion.of(25)
     }
+}
+
+tasks.withType<JavaCompile> {
+    options.encoding = "UTF-8"
 }
 
 dependencies {

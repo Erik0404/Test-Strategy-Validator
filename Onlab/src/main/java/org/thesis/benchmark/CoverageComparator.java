@@ -184,8 +184,8 @@ public class CoverageComparator {
         printRow("Spearman rho (covered counts)", fmt(spearman(x, y)), hasBase ? fmt(spearman(xBase, yBase)) : "");
         if (pooled.falsePositive + pooled.trueNegative == 0) {
             System.out.println("\nn/a: the manual suite covers every item, so its coverage vector is constant and "
-                    + "phi / kappa are undefined.\n     Use recall and the Pearson / Spearman correlation across "
-                    + "requirements instead.");
+                    + "phi / kappa are undefined.\n     Use the recall instead; across requirements the correlation "
+                    + "mostly reflects the number of items.\n");
         }
         System.out.println("Detailed per-run table written to " + outputCsvPath);
     }

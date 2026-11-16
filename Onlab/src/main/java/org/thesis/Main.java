@@ -25,22 +25,38 @@ public class Main {
     private static final String DATASET = "src/main/resources/benchmark_requirements.json";
     private static final Path RESULTS = Path.of("results");
     private static final String PLOT_SCRIPT = "analysis/run_plots.py";
+    private static final String DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash";
+    private static final int DEFAULT_RUNS = 5;
     private static final String STAMP = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
     private static final Pattern BENCHMARK_NAME = Pattern.compile("benchmark_results_(.+)\\.csv");
+    private static String figureLanguage = "both";
 
     public static void main(String[] args) throws Exception {
+        // --lang=hu|en|both barhol megadhato; a tobbi argumentum sorrendje valtozatlan.
+        List<String> positional = new ArrayList<>();
+        for (String arg : args) {
+            if (arg.startsWith("--lang=")) {
+                figureLanguage = arg.substring("--lang=".length()).toLowerCase();
+            } else {
+                positional.add(arg);
+            }
+        }
+        if (!List.of("hu", "en", "both").contains(figureLanguage)) {
+            throw new IllegalArgumentException("--lang csak hu, en vagy both lehet.");
+        }
+        args = positional.toArray(String[]::new);
         String mode = args.length > 0 ? args[0].toLowerCase() : "manual";
         Files.createDirectories(RESULTS);
 
         switch (mode) {
             case "manual" -> runManual();
-            case "benchmark" -> runBenchmark();
+            case "benchmark" -> runBenchmark(args);
             case "compare" -> runCompare(benchmarkArgument(args));
             case "plots" -> runPlots(benchmarkArgument(args));
             case "explore" -> runExplore(args);
             case "all" -> {
                 runManual();
-                Path benchmark = runBenchmark();
+                Path benchmark = runBenchmark(args);
                 runCompare(benchmark);
                 runPlots(benchmark);
             }
@@ -48,14 +64,16 @@ public class Main {
                 System.out.println("""
                         Hasznalat: Main <mode>
                           manual     - a kezzel irt (golden) teszt-keszletek futtatasa es lefedettsegmerese (nincs LLM hivas)
-                          benchmark  - az LLM altal generalt teszt-keszletek merese (LLM hivasokkal)
+                          benchmark  - benchmark [modell] [futas/kovetelmeny]: az LLM altal generalt teszt-keszletek
+                                       merese (LLM hivasokkal); alapertelmezes: deepseek/deepseek-v4.1-flash, 5 futas
                           compare    - compare [benchmark-csv]: a kezi es a generalt eredmeny osszevetese
                           plots      - plots [benchmark-csv]: szakdolgozatba illo abrak es tablazatok (Python)
                           explore    - explore <szcenario-fajl> [modellek szama]: a metamodell + szcenario
                                        megoldasainak kiirasa, pontosan azokkal a tenyekkel, amiket a meres lat
-                          all        - manual + benchmark + compare + plots egymas utan
-                        Minden kimenet idobelyeggel a results/ mappaba kerul; compare es plots alapbol a
-                        legfrissebb benchmark_results_*.csv fajlt hasznalja.""");
+                          all        - all [modell] [futas/kovetelmeny]: manual + benchmark + compare + plots
+                          --lang=hu|en|both  az abrak nyelve (plots / all), alapertelmezes: both
+                        Minden kimenet idobelyeggel (es a modell nevevel) a results/ mappaba kerul; compare es plots
+                        alapbol a legfrissebb benchmark_results_*.csv fajlt hasznalja.""");
             }
         }
     }
@@ -68,11 +86,14 @@ public class Main {
         return csv;
     }
 
-    private static Path runBenchmark() throws Exception {
-        System.out.println("### 2. lepes: LLM altal generalt teszt-keszletek ###");
-        Path csv = RESULTS.resolve("benchmark_results_" + STAMP + ".csv");
-        // 3 javitasi iteracio engedelyezett, kovetelmenyenkent 5 fuggetlen futas
-        new BenchmarkRunner(3, 5).run(DATASET, META_MODEL, GROUND_TRUTH, csv.toString());
+    private static Path runBenchmark(String[] args) throws Exception {
+        String model = args.length > 1 ? args[1] : DEFAULT_MODEL;
+        int runs = args.length > 2 ? Integer.parseInt(args[2]) : DEFAULT_RUNS;
+        System.out.println("### 2. lepes: LLM altal generalt teszt-keszletek (" + model + ", " + runs + " futas) ###");
+        String modelTag = model.replaceAll("[^A-Za-z0-9.-]+", "-");
+        Path csv = RESULTS.resolve("benchmark_results_" + STAMP + "_" + modelTag + ".csv");
+        // 3 javitasi iteracio engedelyezett, kovetelmenyenkent 'runs' fuggetlen futas
+        new BenchmarkRunner(3, runs, model).run(DATASET, META_MODEL, GROUND_TRUTH, csv.toString());
         return csv;
     }
 
@@ -88,6 +109,7 @@ public class Main {
                 "--benchmark", benchmark.toString(),
                 "--manual", manualCsv().toString(),
                 "--ground-truth", GROUND_TRUTH,
+                "--lang", figureLanguage,
                 "--out", RESULTS.resolve("figures_" + tagOf(benchmark)).toString());
 
         for (String python : List.of("py", "python", "python3")) {

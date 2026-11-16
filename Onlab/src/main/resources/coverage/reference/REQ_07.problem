@@ -1,0 +1,23 @@
+% =====================================================================
+% HIDDEN REFERENCE FORMALIZATION OF REQ_07 (ground truth)
+% =====================================================================
+% Never shown to the LLM. The metamodel (temp.problem) contains no rule
+% about what the ControlScreens display, so this behaviour is NEW for the
+% system: the LLM has to add it on its own.
+%
+% Used only by the evaluation:
+%   * coverage of the LLM test scenarios is measured on
+%     temp.problem + this file + scenario facts (the "true" system);
+%   * the LLM constraints are compared with this file for formal
+%     equivalence (too weak / too strict, with counterexamples).
+% =====================================================================
+
+pred ref_hmiShowsStandstill(obcPort op) <->
+    obcAllowedBubbles(op, b),
+    StandstillBubble(b).
+
+error ref_standstillMissingOnHmi(obcPort op) <->
+    trainEvent(_, e),
+    Arrival(e),
+    isTargetObcPort(op),
+    !ref_hmiShowsStandstill(op).

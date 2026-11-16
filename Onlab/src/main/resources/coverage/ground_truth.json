@@ -614,5 +614,151 @@
         "description": "Safety side condition: an EmergencyStop test witnessing that no StandstillBubble exists."
       }
     ]
+  },
+  {
+    "reqId": "REQ_07",
+    "text": "IF the train event is Arrival THEN the ControlScreen of both OnBoardComputers must display the StandstillBubble via NearHmiPort AND FarHmiPort.",
+    "referenceRules": "src/main/resources/coverage/reference/REQ_07.problem",
+    "manualSuite": [
+      "src/main/resources/manual/T1_arrival.refinery",
+      "src/main/resources/manual/T2_departure.refinery"
+    ],
+    "manualMaxCoverage": 5,
+    "items": [
+      {
+        "id": "I07_C1_Arrival",
+        "kind": "OBJECT",
+        "type": "Arrival",
+        "negated": false,
+        "traceTo": "C1",
+        "description": "The train event is an Arrival."
+      },
+      {
+        "id": "I07_C1N_NotArrival",
+        "kind": "OBJECT",
+        "type": "Arrival",
+        "negated": true,
+        "traceTo": "C1",
+        "description": "Negative branch: a test without an Arrival event."
+      },
+      {
+        "id": "I07_E_NearHmi_Standstill",
+        "kind": "LINK",
+        "relation": "obcAllowedBubbles",
+        "source": "NearHmiPort",
+        "type": "StandstillBubble",
+        "negated": false,
+        "guardType": "Arrival",
+        "traceTo": "E1",
+        "description": "An Arrival test in which the ControlScreen of the NearObc displays the StandstillBubble."
+      },
+      {
+        "id": "I07_E_FarHmi_Standstill",
+        "kind": "LINK",
+        "relation": "obcAllowedBubbles",
+        "source": "FarHmiPort",
+        "type": "StandstillBubble",
+        "negated": false,
+        "guardType": "Arrival",
+        "traceTo": "E2",
+        "description": "An Arrival test in which the ControlScreen of the FarObc displays the StandstillBubble."
+      },
+      {
+        "id": "I07_EN_NearHmi_NoStandstill",
+        "kind": "LINK",
+        "relation": "obcAllowedBubbles",
+        "source": "NearHmiPort",
+        "type": "StandstillBubble",
+        "negated": true,
+        "traceTo": "E1",
+        "description": "Negative branch: a test in which the ControlScreen of the NearObc displays no StandstillBubble."
+      }
+    ]
+  },
+  {
+    "reqId": "REQ_08",
+    "text": "IF the train event is EmergencyStop caused by PassengerAlarm AND it happens WithinStoppingWindow, THEN the ControlScreen of both OnBoardComputers must display the EvacuationBubble via NearHmiPort AND FarHmiPort. IF the EmergencyStop is caused by ObstacleDetected, THEN NO EvacuationBubble may be displayed on any ControlScreen.",
+    "referenceRules": "src/main/resources/coverage/reference/REQ_08.problem",
+    "manualSuite": [
+      "src/main/resources/manual/T3_emergency_at_platform.refinery",
+      "src/main/resources/manual/T4_emergency_between_platforms.refinery",
+      "src/main/resources/manual/T5_emergency_passenger_alarm_at_platform.refinery"
+    ],
+    "manualMaxCoverage": 7,
+    "items": [
+      {
+        "id": "I08_C1_PassengerAlarm",
+        "kind": "LINK",
+        "relation": "emCause",
+        "sourceType": "EmergencyStop",
+        "type": "PassengerAlarm",
+        "negated": false,
+        "traceTo": "C1",
+        "description": "An EmergencyStop caused by PassengerAlarm."
+      },
+      {
+        "id": "I08_C2_WithinWindow",
+        "kind": "LINK",
+        "relation": "emWindow",
+        "sourceType": "EmergencyStop",
+        "type": "WithinStoppingWindow",
+        "negated": false,
+        "traceTo": "C2",
+        "description": "The EmergencyStop happens WithinStoppingWindow (at a platform)."
+      },
+      {
+        "id": "I08_C2N_OutsideWindow",
+        "kind": "LINK",
+        "relation": "emWindow",
+        "sourceType": "EmergencyStop",
+        "type": "OutsideStoppingWindow",
+        "negated": false,
+        "traceTo": "C2",
+        "description": "Negative branch of C2: the EmergencyStop happens OutsideStoppingWindow."
+      },
+      {
+        "id": "I08_C3_ObstacleDetected",
+        "kind": "LINK",
+        "relation": "emCause",
+        "sourceType": "EmergencyStop",
+        "type": "ObstacleDetected",
+        "negated": false,
+        "traceTo": "C3",
+        "description": "An EmergencyStop caused by ObstacleDetected."
+      },
+      {
+        "id": "I08_E_NearHmi_Evacuation",
+        "kind": "LINK",
+        "relation": "obcAllowedBubbles",
+        "source": "NearHmiPort",
+        "type": "EvacuationBubble",
+        "negated": false,
+        "guardType": "PassengerAlarm",
+        "traceTo": "E1",
+        "description": "A PassengerAlarm test in which the ControlScreen of the NearObc displays the EvacuationBubble."
+      },
+      {
+        "id": "I08_E_FarHmi_Evacuation",
+        "kind": "LINK",
+        "relation": "obcAllowedBubbles",
+        "source": "FarHmiPort",
+        "type": "EvacuationBubble",
+        "negated": false,
+        "guardType": "PassengerAlarm",
+        "traceTo": "E2",
+        "description": "A PassengerAlarm test in which the ControlScreen of the FarObc displays the EvacuationBubble."
+      },
+      {
+        "id": "I08_EN_NearHmi_NoEvacuation",
+        "kind": "LINK",
+        "relation": "obcAllowedBubbles",
+        "source": "NearHmiPort",
+        "type": "EvacuationBubble",
+        "negated": true,
+        "guardType": "EvacuationBubble",
+        "traceTo": "E3",
+        "description": "Prohibition: a test in which an EvacuationBubble exists but the ControlScreen of the NearObc does not display it (ObstacleDetected at a platform)."
+      }
+    ]
   }
 ]

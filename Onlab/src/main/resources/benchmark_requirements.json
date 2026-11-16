@@ -28,5 +28,15 @@
     "id": "REQ_06",
     "difficulty": "Complex",
     "text": "IF the train event is EmergencyStop, caused either by ObstacleDetected OR by PassengerAlarm, THEN the NearObc AND FarObc must send an EmergencyBubble to the TrainManagementComponent via TMCPort, the PassengerInformationComponent via PICPort, the OperationScreen via screenPort AND to both Wayside units via WCU1Port AND WCU2Port. IF the EmergencyStop happens WithinStoppingWindow THEN the doors must be DoorsOpen AND an EvacuationBubble must be sent to the PassengerInformationComponent via PICPort AND to the OperationScreen via screenPort; IF it happens OutsideStoppingWindow THEN the doors must remain DoorsClosed AND NO EvacuationBubble is allowed. During an EmergencyStop NO ArrivalEvent, DepartureEvent OR StandstillBubble is allowed."
+  },
+  {
+    "id": "REQ_07",
+    "difficulty": "Medium",
+    "text": "IF the train event is Arrival THEN the ControlScreen of both OnBoardComputers must display the StandstillBubble via NearHmiPort AND FarHmiPort."
+  },
+  {
+    "id": "REQ_08",
+    "difficulty": "Hard",
+    "text": "IF the train event is EmergencyStop caused by PassengerAlarm AND it happens WithinStoppingWindow, THEN the ControlScreen of both OnBoardComputers must display the EvacuationBubble via NearHmiPort AND FarHmiPort. IF the EmergencyStop is caused by ObstacleDetected, THEN NO EvacuationBubble may be displayed on any ControlScreen."
   }
 ]

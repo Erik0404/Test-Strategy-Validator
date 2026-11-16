@@ -15,6 +15,7 @@ public class RequirementGroundTruth {
 
     public String reqId;
     public String text;
+    public String referenceRules;
     public List<CoverageItem> items;
     public List<String> manualSuite;
     public int manualMaxCoverage;

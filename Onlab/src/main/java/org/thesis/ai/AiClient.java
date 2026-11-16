@@ -1,6 +1,7 @@
 package org.thesis.ai;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -18,10 +19,12 @@ public class AiClient {
         this.mapper = new ObjectMapper();
     }
 
-    public String getTestStrategy(String requirement, String metaModel, String lastError) throws Exception {
+    public String getTestStrategy(String requirement, String metaModel, String lastError, String model)
+            throws IOException, InterruptedException {
         Map<String, String> payload = new HashMap<>();
         payload.put("requirement", requirement);
         payload.put("metaModel", metaModel);
+        payload.put("model", model);
         if (lastError != null && !lastError.isEmpty()) {
             payload.put("lastError", lastError);
         }

@@ -47,7 +47,7 @@ public class ManualSuiteRunner {
                 List<Set<String>> suite = new ArrayList<>();
 
                 for (String scenarioPath : gt.manualSuite) {
-                    List<Set<String>> models = solveScenario(metaModel, scenarioPath);
+                    List<Set<String>> models = solveScenario(metaModel, gt.referenceRules, scenarioPath);
                     System.out.printf("  %s -> %d instance model(s)%n", scenarioPath, models.size());
                     suite.addAll(models);
                 }
@@ -85,17 +85,21 @@ public class ManualSuiteRunner {
         return results;
     }
 
-    private List<Set<String>> solveScenario(String metaModel, String scenarioPath) throws Exception {
-        List<Set<String>> cached = scenarioCache.get(scenarioPath);
+    private List<Set<String>> solveScenario(String metaModel, String referencePath, String scenarioPath)
+            throws Exception {
+        // Uj viselkedesu kovetelmenynel a "valodi" rendszer = metamodell + a rejtett referencia-szabalyok.
+        String key = referencePath + "|" + scenarioPath;
+        List<Set<String>> cached = scenarioCache.get(key);
         if (cached != null) {
             return cached;
         }
+        String reference = referencePath == null ? "" : Files.readString(Path.of(referencePath));
         String scenario = Files.readString(Path.of(scenarioPath));
         Path combined = Path.of("src/main/resources/manual_run.problem");
-        Files.writeString(combined, metaModel + "\n" + scenario);
+        Files.writeString(combined, metaModel + "\n" + reference + "\n" + scenario);
         List<Set<String>> models =
                 validator.validateAndExtractModels(combined.toString(), maxSolutionsPerScenario);
-        scenarioCache.put(scenarioPath, models);
+        scenarioCache.put(key, models);
         return models;
     }
 
@@ -104,6 +108,10 @@ public class ManualSuiteRunner {
                                      ObjectCoverageCalculator.SuiteCoverage coverage) {
         report.append("## ").append(gt.reqId).append("\n\n");
         report.append("> ").append(gt.text).append("\n\n");
+        if (gt.referenceRules != null) {
+            report.append("New behaviour: the scenarios are solved together with the hidden reference rules (`")
+                    .append(gt.referenceRules).append("`).\n\n");
+        }
         report.append(String.format(Locale.US,
                 "**Manual object coverage: %d / %d (%.1f%%)** over %d instance model(s) "
                         + "generated from %d hand-written scenario(s).\n\n",

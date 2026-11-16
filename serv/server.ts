@@ -84,7 +84,7 @@ function buildRepairHints(lastError: string): string[] {
     );
   }
 
-  if (/Expected boolean expression; got node instead/.test(lastError)) {
+  if (/Expected boolean expression[,;] got node instead/.test(lastError)) {
     hints.add(
       `A clause body element was a bare variable or node instead of a relation call. ` +
       `Every literal must look like Relation(args) or !Relation(args).`
@@ -110,10 +110,34 @@ function buildRepairHints(lastError: string): string[] {
   return [...hints];
 }
 
+/** Az elso JSON objektum a valaszbol (egyes modellek ```json blokkba vagy kisero szovegbe csomagoljak). */
+function parseAnswer(content: string): any {
+  const text = content.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  try {
+    return JSON.parse(text);
+  } catch {
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    if (start < 0 || end <= start) throw new Error('no JSON object found');
+    return JSON.parse(text.slice(start, end + 1));
+  }
+}
+
+/** Halozati hiba, idotullepes, rate limit, szerveroldali hiba: ujraprobalhato, nem az LLM valaszanak hibaja. */
+function isTransient(error: unknown): boolean {
+  if (!(error instanceof OpenAI.APIError)) return false;
+  const status = error.status;
+  return status === undefined || status === 408 || status === 409 || status === 429 || status >= 500;
+}
+
+const DEFAULT_MODEL = process.env.LLM_MODEL || 'openai/gpt-4o';
+const TEMPERATURE = Number(process.env.LLM_TEMPERATURE ?? '1');
+
 app.post('/generate-validated-scenario', async (req: Request, res: Response) => { //POST kerest varunk, 
                                                                                   //async kell a tobbszalu futashoz
   try {
-    const { requirement, metaModel, lastError } = req.body; //a req.body amit a Java app kuld, ezt bontjuk ki az AI-nak
+    const { requirement, metaModel, lastError, model } = req.body; //a req.body amit a Java app kuld, ezt bontjuk ki az AI-nak
+    const requestedModel: string = model || DEFAULT_MODEL;
 
     const reservedNames = extractDeclaredRelations(metaModel);
     const nodeNames = extractNodeNames(metaModel);
@@ -163,6 +187,8 @@ RULE 2 - REFINERY DATALOG SYNTAX
 * Every declaration ends with a '.'.
 * DO NOT invent new classes or relations. Use ONLY elements explicitly defined in the metamodel.
 * Keep the output MINIMAL: only the helper preds and error rules the requirement really needs.
+* 'missingRefineryCode' may contain ONLY 'pred' and 'error' declarations. You EXTEND the model, you never
+  change it: no facts, no scope, no default, no class declarations there (facts belong to 'refineryFacts').
 * ANTI-CHEAT: You MUST write actual 'error' (and optionally 'pred') Datalog code. You CANNOT return an empty string or just a comment.
 
 Shape to follow:
@@ -250,7 +276,8 @@ a complete 'testScenarios' array that follows RULE 3.`;
 
     //AI hivasa
     const completion = await openai.chat.completions.create({ //await: varunk az AI valaszara
-      model: "openai/gpt-4o",
+      model: requestedModel,
+      temperature: TEMPERATURE, //minden modellnel azonos mintavetelezes
       messages: [
         { role: "system", content: systemMessage },
         { role: "user", content: requirement }
@@ -258,12 +285,22 @@ a complete 'testScenarios' array that follows RULE 3.`;
       response_format: { type: "json_object" } //AI respones must be in json
     });
 
-    const aiData = JSON.parse(completion.choices[0].message.content || '{}');
-    aiData.usage = completion.usage;
-    res.json(aiData);
+    const content = completion.choices[0]?.message?.content ?? '';
+    const metadata = { usage: completion.usage, servedModel: completion.model, temperature: TEMPERATURE };
+    let aiData: any;
+    try {
+      aiData = parseAnswer(content);
+    } catch (parseError: any) {
+      // Formai hiba: az LLM valaszanak hibaja, ezert iteracionak szamit (de nem API-hiba).
+      res.json({ formatError: `The answer was not a single valid JSON object (${parseError.message}).`,
+                 rawContent: content, ...metadata });
+      return;
+    }
+    if (aiData === null || typeof aiData !== 'object' || Array.isArray(aiData)) aiData = { answer: aiData };
+    res.json({ ...aiData, ...metadata });
 
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    res.status(502).json({ bridgeError: error.message, transient: isTransient(error) });
   }
 });
 
