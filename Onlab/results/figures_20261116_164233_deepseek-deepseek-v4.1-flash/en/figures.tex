@@ -3,7 +3,7 @@
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{fig1_coverage_per_requirement}
-  \caption{Object coverage per requirement for the manual reference suite, the LLM-designed test scenarios and the solver-only ablation (generated constraints without scenarios). Bars: mean of the successful runs; dots: individual runs; red line: mean over all runs with failed runs counted as 0\,\%; numbers above the groups: successful/all runs; in brackets: number of coverage items; $\dagger$: new behaviour, coverage measured on the system completed with the hidden reference.}
+  \caption{Object coverage per requirement for the manual reference suite and the LLM-designed test scenarios. Bars: mean of the successful runs; dots: individual runs; red line: mean over all runs with failed runs counted as 0\,\%; numbers above the groups: successful/all runs; in brackets: number of coverage items; $\dagger$: new behaviour, coverage measured on the system completed with the hidden reference.}
   \label{fig:fig1-coverage-per-requirement}
 \end{figure}
 
@@ -38,7 +38,7 @@
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth,height=0.9\textheight,keepaspectratio]{fig6_items_aggregated}
-  \caption{Coverage items of all requirements, grouped by identical objects and links. A cell is the share of successful runs in which the generated suite witnessed the item (k/n); empty: the item does not belong to the requirement; –: no successful run. $\Sigma$: pooled over all requirements (LLM and solver-only ablation). The manual reference suite witnesses every item. ¬: absence of the object or link; $\dagger$: new behaviour.}
+  \caption{Coverage items of all requirements, grouped by identical objects and links. A cell is the share of successful runs in which the generated suite witnessed the item (k/n); empty: the item does not belong to the requirement; –: no successful run. $\Sigma$: pooled over all requirements. The manual reference suite witnesses every item. ¬: absence of the object or link; $\dagger$: new behaviour.}
   \label{fig:fig6-items-aggregated}
 \end{figure}
 

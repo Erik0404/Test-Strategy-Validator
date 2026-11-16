@@ -1,6 +1,6 @@
 {
-  "benchmark_csv": "results\\benchmark_results_20261116_164233_deepseek-deepseek-v4.1-flash.csv",
-  "manual_csv": "results\\manual_coverage_20261116_164233.csv",
+  "benchmark_csv": "d:\\Thesis\\Test-Strategy-Validator\\Onlab\\results\\benchmark_results_20261116_164233_deepseek-deepseek-v4.1-flash.csv",
+  "manual_csv": "d:\\Thesis\\Test-Strategy-Validator\\Onlab\\results\\manual_coverage_20261116_164233.csv",
   "model": "deepseek/deepseek-v4.1-flash",
   "runs": 40,
   "successful_runs": 40,
@@ -16,14 +16,14 @@
   "llm": {
     "pooled_recall_vs_manual": 1.0,
     "n": 40,
-    "pearson_r": 0.9999999999999998,
-    "pearson_p": 2.5770663117920896e-293,
+    "pearson_r": 0.9999999999999999,
+    "pearson_p": 0.0,
     "spearman_rho": 1.0,
     "spearman_p": 0.0
   },
   "solver_only": {
-    "pooled_recall_vs_manual": 0.09090909090909091,
-    "n": 1,
+    "pooled_recall_vs_manual": null,
+    "n": 0,
     "pearson_r": null,
     "pearson_p": null,
     "spearman_rho": null,
@@ -37,11 +37,7 @@
     "manual/cond_neg": 100.0,
     "manual/cond_pos": 100.0,
     "manual/exp_neg": 100.0,
-    "manual/exp_pos": 100.0,
-    "solver/cond_neg": 50.0,
-    "solver/cond_pos": 0.0,
-    "solver/exp_neg": 20.0,
-    "solver/exp_pos": 0.0
+    "manual/exp_pos": 100.0
   },
   "existing_behaviour": {
     "runs": 30,

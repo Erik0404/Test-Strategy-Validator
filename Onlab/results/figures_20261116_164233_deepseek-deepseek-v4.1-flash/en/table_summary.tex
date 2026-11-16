@@ -4,18 +4,18 @@
   \small
   \caption{Benchmark summary per requirement. Max: coverage of the manual reference suite; Iter.: mean number of LLM calls until a formally valid answer; LLM cov.: mean (and standard deviation) of the successful runs; All runs: mean over all runs with failed runs counted as 0\,\%; $\dagger$: new behaviour, coverage measured on the system completed with the hidden reference rules.}
   \label{tab:benchmark-summary}
-  \begin{tabular}{llrrrrcrrrr}
+  \begin{tabular}{llrrrrcrrr}
     \toprule
-    Req. & Difficulty & Items & Max & Success & Iter. & Scen. (LLM / man.) & LLM cov. [\%] & All runs [\%] & Solver only [\%] & Tokens [k] \\
+    Req. & Difficulty & Items & Max & Success & Iter. & Scen. (LLM / man.) & LLM cov. [\%] & All runs [\%] & Tokens [k] \\
     \midrule
-    REQ\_01 & Easy & 7 & 7 & 5/5 & 1.4 & 3.6 / 2 & 100.0 $\pm$ 0.0 & 100.0 & n/a & 24.4 \\
-    REQ\_02 & Medium & 7 & 7 & 5/5 & 1.2 & 3.2 / 2 & 100.0 $\pm$ 0.0 & 100.0 & n/a & 18.5 \\
-    REQ\_03 & Medium & 7 & 7 & 5/5 & 1.2 & 3.2 / 2 & 100.0 $\pm$ 0.0 & 100.0 & n/a & 17.3 \\
-    REQ\_04 & Hard & 7 & 7 & 5/5 & 1.2 & 3.2 / 2 & 100.0 $\pm$ 0.0 & 100.0 & n/a & 19.0 \\
-    REQ\_05 & Extreme & 10 & 10 & 5/5 & 1.0 & 3.2 / 2 & 100.0 $\pm$ 0.0 & 100.0 & n/a & 14.9 \\
-    REQ\_06 & Complex & 22 & 22 & 5/5 & 1.2 & 4.4 / 3 & 100.0 $\pm$ 0.0 & 100.0 & 9.1 & 33.1 \\
-    REQ\_07$^\dagger$ & Medium & 5 & 5 & 5/5 & 1.0 & 3.0 / 2 & 100.0 $\pm$ 0.0 & 100.0 & n/a & 19.2 \\
-    REQ\_08$^\dagger$ & Hard & 7 & 7 & 5/5 & 1.2 & 4.8 / 3 & 100.0 $\pm$ 0.0 & 100.0 & n/a & 20.3 \\
+    REQ\_01 & Easy & 7 & 7 & 5/5 & 1.4 & 3.6 / 2 & 100.0 $\pm$ 0.0 & 100.0 & 24.4 \\
+    REQ\_02 & Medium & 7 & 7 & 5/5 & 1.2 & 3.2 / 2 & 100.0 $\pm$ 0.0 & 100.0 & 18.5 \\
+    REQ\_03 & Medium & 7 & 7 & 5/5 & 1.2 & 3.2 / 2 & 100.0 $\pm$ 0.0 & 100.0 & 17.3 \\
+    REQ\_04 & Hard & 7 & 7 & 5/5 & 1.2 & 3.2 / 2 & 100.0 $\pm$ 0.0 & 100.0 & 19.0 \\
+    REQ\_05 & Extreme & 10 & 10 & 5/5 & 1.0 & 3.2 / 2 & 100.0 $\pm$ 0.0 & 100.0 & 14.9 \\
+    REQ\_06 & Complex & 22 & 22 & 5/5 & 1.2 & 4.4 / 3 & 100.0 $\pm$ 0.0 & 100.0 & 33.1 \\
+    REQ\_07$^\dagger$ & Medium & 5 & 5 & 5/5 & 1.0 & 3.0 / 2 & 100.0 $\pm$ 0.0 & 100.0 & 19.2 \\
+    REQ\_08$^\dagger$ & Hard & 7 & 7 & 5/5 & 1.2 & 4.8 / 3 & 100.0 $\pm$ 0.0 & 100.0 & 20.3 \\
     \bottomrule
   \end{tabular}
 \end{table}

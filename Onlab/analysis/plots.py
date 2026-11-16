@@ -79,7 +79,8 @@ TEXT = {
                                 "the valid runs, measured on the system completed with the hidden reference.",
         "na": "n/a",
         "table_header": ["Req.", "Difficulty", "Items", "Max", "Success", "Iter.", "Scen. (LLM / man.)",
-                         "LLM cov. [\\%]", "All runs [\\%]", "Solver only [\\%]", "Tokens [k]"],
+                         "LLM cov. [\\%]", "All runs [\\%]", "Tokens [k]"],
+        "table_solver": "Solver only [\\%]",
         "table_caption": "Benchmark summary per requirement. Max: coverage of the manual reference suite; "
                          "Iter.: mean number of LLM calls until a formally valid answer; LLM cov.: mean (and "
                          "standard deviation) of the successful runs; All runs: mean over all runs with failed "
@@ -131,7 +132,8 @@ TEXT = {
                                 "kiegészített rendszeren mérve.",
         "na": "n. a.",
         "table_header": ["Köv.", "Nehézség", "Elem", "Max", "Siker", "Iter.", "Szcen. (LLM / kézi)",
-                         "LLM lef. [\\%]", "Minden futás [\\%]", "Csak solver [\\%]", "Token [ezer]"],
+                         "LLM lef. [\\%]", "Minden futás [\\%]", "Token [ezer]"],
+        "table_solver": "Csak solver [\\%]",
         "table_caption": "A benchmark összesítése követelményenként. Max: a kézi referencia-készlet "
                          "lefedettsége; Iter.: a formálisan érvényes válaszig szükséges LLM-hívások átlagos "
                          "száma; LLM lef.: a sikeres futások átlaga (és szórása); Minden futás: az összes futás "
@@ -144,7 +146,12 @@ DIFFICULTY_HU = {"Easy": "Könnyű", "Medium": "Közepes", "Hard": "Nehéz", "Ex
 
 CAPTIONS = {
     "en": {
-        "fig1": "Object coverage per requirement for the manual reference suite, the LLM-designed test scenarios "
+        "fig1": "Object coverage per requirement for the manual reference suite and the LLM-designed test "
+                "scenarios. Bars: mean of the successful runs; dots: individual runs; red line: mean over all runs "
+                "with failed runs counted as 0\\,\\%; numbers above the groups: successful/all runs; in brackets: "
+                "number of coverage items; $\\dagger$: new behaviour, coverage measured on the system completed "
+                "with the hidden reference.",
+        "fig1b": "Object coverage per requirement for the manual reference suite, the LLM-designed test scenarios "
                 "and the solver-only ablation (generated constraints without scenarios). Bars: mean of the "
                 "successful runs; dots: individual runs; red line: mean over all runs with failed runs counted "
                 "as 0\\,\\%; numbers above the groups: successful/all runs; in brackets: number of coverage items; "
@@ -164,6 +171,11 @@ CAPTIONS = {
                  "counted in the coverage.",
         "fig6": "Coverage items of all requirements, grouped by identical objects and links. A cell is the share "
                 "of successful runs in which the generated suite witnessed the item (k/n); empty: the item does "
+                "not belong to the requirement; –: no successful run. $\\Sigma$: pooled over all requirements. "
+                "The manual reference suite witnesses every item. ¬: absence of the object or link; "
+                "$\\dagger$: new behaviour.",
+        "fig6b": "Coverage items of all requirements, grouped by identical objects and links. A cell is the share "
+                "of successful runs in which the generated suite witnessed the item (k/n); empty: the item does "
                 "not belong to the requirement; –: no successful run. $\\Sigma$: pooled over all requirements "
                 "(LLM and solver-only ablation). The manual reference suite witnesses every item. ¬: absence of "
                 "the object or link; $\\dagger$: new behaviour.",
@@ -173,7 +185,12 @@ CAPTIONS = {
                 "forbids; too strict: forbids a state that the reference allows. Numbers: runs.",
     },
     "hu": {
-        "fig1": "Követelményenkénti objektumlefedettség a kézi referencia-készlet, az LLM által tervezett "
+        "fig1": "Követelményenkénti objektumlefedettség a kézi referencia-készlet és az LLM által tervezett "
+                "tesztszcenáriók esetén. Oszlop: a sikeres futások átlaga; pont: egyes futások; piros vonal: az "
+                "összes futás átlaga, a sikertelen futás 0\\,\\%-kal számít; a csoportok fölött: sikeres/összes "
+                "futás; zárójelben: a lefedettségi elemek száma; $\\dagger$: új viselkedés, a lefedettséget a "
+                "rejtett referenciával kiegészített rendszeren mérjük.",
+        "fig1b": "Követelményenkénti objektumlefedettség a kézi referencia-készlet, az LLM által tervezett "
                 "tesztszcenáriók és a csak solveres abláció (generált megszorítások szcenáriók nélkül) esetén. "
                 "Oszlop: a sikeres futások átlaga; pont: egyes futások; piros vonal: az összes futás átlaga, a "
                 "sikertelen futás 0\\,\\%-kal számít; a csoportok fölött: sikeres/összes futás; zárójelben: a "
@@ -194,6 +211,11 @@ CAPTIONS = {
                  "(a generált megszorítások nélkül) kielégíthetetlenek; ezek kikerültek a készletből, és a "
                  "lefedettségbe nem számítanak bele.",
         "fig6": "Az összes követelmény lefedettségi elemei, az azonos objektumok és kapcsolatok szerint "
+                "összevonva. Cella: azon sikeres futások aránya, amelyekben a generált készlet tanúsította az "
+                "elemet (k/n); üres: az elem nem tartozik a követelményhez; –: nincs sikeres futás. "
+                "$\\Sigma$: az összes követelményre összesítve. A kézi referencia-készlet minden elemet lefed. "
+                "¬: az objektum vagy kapcsolat hiánya; $\\dagger$: új viselkedés.",
+        "fig6b": "Az összes követelmény lefedettségi elemei, az azonos objektumok és kapcsolatok szerint "
                 "összevonva. Cella: azon sikeres futások aránya, amelyekben a generált készlet tanúsította az "
                 "elemet (k/n); üres: az elem nem tartozik a követelményhez; –: nincs sikeres futás. "
                 "$\\Sigma$: az összes követelményre összesítve (LLM és csak solveres abláció). A kézi "
@@ -322,13 +344,22 @@ def load_dataset(benchmark_path, manual_path, ground_truth_path):
     runs["covered"] = [len(ids & universe[req]) for ids, req in zip(runs["covered_ids"], runs["req"])]
     runs["coverage_pct"] = 100.0 * runs["covered"] / runs["total"]
     runs["coverage_all_pct"] = np.where(runs["success"], runs["coverage_pct"], 0.0)
+    # A csak-solver ablacio (szcenario nelkuli generalas) csak akkor szerepel, ha a sikeres futasok
+    # tobbsegenel elkeszult: nehany veletlenul idoben befejezett generalas nem reprezentativ.
+    applicable = runs["success"] & ~runs["req"].isin(new_reqs)
+    available = runs.loc[applicable, "base_ids"].map(lambda ids: ids is not None)
+    has_base = bool(len(available)) and float(available.mean()) >= 0.5
+    if not has_base:
+        if available.any():
+            print(f"[plots] Csak-solver ablacio kihagyva: csak {int(available.sum())}/{len(available)} sikeres "
+                  f"futasnal keszult el.")
+        runs["base_ids"] = None
     runs["base_covered"] = [np.nan if ids is None else len(ids & universe[req])
                             for ids, req in zip(runs["base_ids"], runs["req"])]
     runs["base_pct"] = 100.0 * runs["base_covered"] / runs["total"]
     runs["manual_covered"] = [len(manual.get(req, {}).get("covered", set()) & universe[req]) for req in runs["req"]]
 
     difficulty = runs.groupby("req")["difficulty"].first().to_dict()
-    has_base = bool(runs["base_ids"].map(lambda ids: ids is not None).any())
     has_scenarios = has_scenarios and bool(runs["scenarios"].notna().any())
     return Dataset(reqs, items, runs, manual, difficulty, has_base, has_scenarios, benchmark_path, manual_path,
                    new_reqs & set(reqs))
@@ -546,7 +577,7 @@ def figure_coverage(data, lang, out_dir):
         llm_position = x[i] - 0.4 + width * 1.5
         ax.hlines(runs["coverage_all_pct"].mean(), llm_position - width * 0.45, llm_position + width * 0.45,
                   colors=ALL_RUNS_COLOR, linewidth=1.8, zorder=4)
-    ax.set_xticks(x, [req_label(data, req, lang) for req in data.reqs])
+    ax.set_xticks(x, [req_label(data, req, lang) for req in data.reqs], fontsize=6)
     ax.set_ylim(0, 112)
     ax.set_yticks(range(0, 101, 20))
     ax.set_ylabel(text["coverage_pct"])
@@ -556,7 +587,7 @@ def figure_coverage(data, lang, out_dir):
     labels.append(text["all_runs"])
     ax.legend(handles, labels, ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False)
     save(fig, out_dir, "fig1_coverage_per_requirement")
-    return "fig1_coverage_per_requirement", "fig1", "\\textwidth"
+    return "fig1_coverage_per_requirement", "fig1b" if data.has_base else "fig1", "\\textwidth"
 
 
 def figure_correlation(data, lang, out_dir, summary):
@@ -804,7 +835,8 @@ def figure_items_aggregated(data, lang, out_dir):
     ax.set_yticklabels(frame.index, fontsize=6)
     save(fig, out_dir, "fig6_items_aggregated")
     # Egesz oldalas abra: a LaTeX-ben a szelesseg mellett a magassag is korlatozott.
-    return "fig6_items_aggregated", "fig6", "\\textwidth,height=0.9\\textheight,keepaspectratio"
+    return ("fig6_items_aggregated", "fig6b" if data.has_base else "fig6",
+            "\\textwidth,height=0.9\\textheight,keepaspectratio")
 
 
 def formal_outcome(run):
@@ -927,10 +959,14 @@ def latex_table(summary, data, lang):
             f"{fmt(row.Mean_LLM_Scenarios, lang, 1)} / {manual_scenarios}",
             coverage,
             fmt(row.LLM_Coverage_AllRuns_Pct, lang, 1),
-            fmt(row.Solver_Only_Coverage_Mean_Pct, lang, 1),
-            fmt(row.Mean_Tokens / 1000.0, lang, 1),
         ]
+        if data.has_base:
+            cells.append(fmt(row.Solver_Only_Coverage_Mean_Pct, lang, 1))
+        cells.append(fmt(row.Mean_Tokens / 1000.0, lang, 1))
         rows.append(" & ".join(cells) + " \\\\")
+    header = list(text["table_header"])
+    if data.has_base:
+        header.insert(-1, text["table_solver"])
     return "\n".join([
         "% \\usepackage{booktabs}",
         "\\begin{table}[htbp]",
@@ -938,9 +974,9 @@ def latex_table(summary, data, lang):
         "  \\small",
         f"  \\caption{{{text['table_caption']}}}",
         "  \\label{tab:benchmark-summary}",
-        "  \\begin{tabular}{llrrrrcrrrr}",
+        "  \\begin{tabular}{llrrrrcrrr" + ("r" if data.has_base else "") + "}",
         "    \\toprule",
-        "    " + " & ".join(text["table_header"]) + " \\\\",
+        "    " + " & ".join(header) + " \\\\",
         "    \\midrule",
         *["    " + row for row in rows],
         "    \\bottomrule",

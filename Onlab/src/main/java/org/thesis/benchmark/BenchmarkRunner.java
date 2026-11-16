@@ -53,7 +53,6 @@ public class BenchmarkRunner {
     private final int runsPerReq;
     private final String model;
     private final int maxModelsToExtract = 10;
-    private final int baseModelsToExtract = 5;
 
     private Map<String, RequirementGroundTruth> groundTruth = Map.of();
     private final Map<String, String> references = new HashMap<>();
@@ -65,8 +64,7 @@ public class BenchmarkRunner {
     private record ExcludedScenario(String id, String covers, String facts) {
     }
 
-    private record ValidatedAnswer(List<Set<String>> baseModels, List<Set<String>> suite, int scenarioCount,
-                                   List<ExcludedScenario> excluded) {
+    private record ValidatedAnswer(List<Set<String>> suite, int scenarioCount, List<ExcludedScenario> excluded) {
     }
 
     private record BridgeAnswer(JsonNode root, long latencyMs) {
@@ -118,10 +116,10 @@ public class BenchmarkRunner {
             audit.println();
             log.println(configRecord(outputCsvPath));
             csvWriter.println("Model,Req_ID,Difficulty,New_Behaviour,Run_Index,Success,Iterations,Scenarios,"
-                    + "Infeasible_Negatives,Generated_Models,Total_Tokens,Total_Items,Base_Covered_Items,"
-                    + "Base_Coverage_Pct,Covered_Items,Object_Coverage_Pct,Contributing_Models,Equivalence,"
+                    + "Infeasible_Negatives,Generated_Models,Total_Tokens,Total_Items,"
+                    + "Covered_Items,Object_Coverage_Pct,Contributing_Models,Equivalence,"
                     + "Formal_Probes,Formal_Agreeing,Formal_Too_Weak,Formal_Too_Strict,Formal_Undecided,"
-                    + "Base_Covered_Item_Ids,Covered_Item_Ids,Infeasible_Negative_Ids,Error_Log");
+                    + "Covered_Item_Ids,Infeasible_Negative_Ids,Error_Log");
 
             for (Map<String, String> reqData : requirements) {
                 runSingleRequirementBenchmark(reqData, metaModel, csvWriter); // Követelményenkénti benchmark futás
@@ -210,7 +208,6 @@ public class BenchmarkRunner {
 
             ObjectCoverageCalculator.SuiteCoverage coverage =
                     ObjectCoverageCalculator.evaluate(gt, List.of());
-            ObjectCoverageCalculator.SuiteCoverage baseCoverage = null;
 
             for (iter = 1; iter <= maxRetries && !isValid; iter++) {
                 ObjectNode entry = mapper.createObjectNode();
@@ -248,10 +245,7 @@ public class BenchmarkRunner {
 
                     // A teszt-keszlet az LLM altal tervezett szcenariok peldanymodelljeinek unioja (uj viselkedesnel
                     // a rejtett referenciaval kiegeszitett, "valodi" rendszeren megoldva).
-                    // Ablacio: a megszoritasok onmagukban, tervezett szcenariok nelkul (a solver szabad modelljei).
                     coverage = ObjectCoverageCalculator.evaluate(gt, answer.suite());
-                    baseCoverage = answer.baseModels() == null
-                            ? null : ObjectCoverageCalculator.evaluate(gt, answer.baseModels());
                     if (reference != null) {
                         // Az elfogadott kiegeszites formalis osszevetese a rejtett referenciaval. Az LLM ebbol
                         // semmit nem lat: a validacios hurok ugyanaz, mint a meglevo viselkedesu kovetelmenyeknel.
@@ -261,12 +255,11 @@ public class BenchmarkRunner {
 
                     System.out.printf(Locale.US,
                             "    [Iter %d] SIKERES validacio. Szcenariok: %d%s | Grafok: %d | Object coverage: %d/%d (%.1f%%)"
-                                    + " | csak solver: %s%s%n",
+                                    + "%s%n",
                             iter, scenarioCount,
                             excluded.isEmpty() ? "" : " (+" + excluded.size() + " lehetetlen negativ kizarva)",
                             generatedModelCount, coverage.coveredItems(), coverage.totalItems(),
                             coverage.coveragePct(),
-                            baseCoverage == null ? "n/a" : baseCoverage.coveredItems() + "/" + baseCoverage.totalItems(),
                             formal == null ? "" : " | formalizalas: " + formal.verdict() + " (" + formal.agreeing()
                                     + "/" + formal.probes() + " egyezik)");
                     if (!coverage.uncoveredIds().isEmpty()) {
@@ -288,17 +281,14 @@ public class BenchmarkRunner {
             }
 
             String finalErrors = errorLog.toString().isEmpty() ? "None" : errorLog.toString();
-            String baseCovered = baseCoverage == null ? "n/a" : String.valueOf(baseCoverage.coveredItems());
-            String basePct = baseCoverage == null ? "n/a" : String.format(Locale.US, "%.2f", baseCoverage.coveragePct());
-            String baseIds = baseCoverage == null ? "n/a" : joinIds(baseCoverage.coveredIds());
             String excludedIds = excluded.isEmpty() ? "-" : String.join("|",
                     excluded.stream().map(scenario -> scenario.id() + "(" + scenario.covers()
                             .replaceAll("[\\[\\]\"]", "").replace(",", ";") + ")").toList());
 
-            csvWriter.printf(Locale.US, "%s,%s,%s,%b,%d,%b,%d,%d,%d,%d,%d,%d,%s,%s,%d,%.2f,%d,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s%n",
+            csvWriter.printf(Locale.US, "%s,%s,%s,%b,%d,%b,%d,%d,%d,%d,%d,%d,%d,%.2f,%d,%s,%s,%s,%s,%s,%s,%s,%s,%s%n",
                     model, reqId, difficulty, reference != null, runIndex, isValid, (iter - 1), scenarioCount,
                     excluded.size(), generatedModelCount,
-                    totalTokens, coverage.totalItems(), baseCovered, basePct,
+                    totalTokens, coverage.totalItems(),
                     coverage.coveredItems(), coverage.coveragePct(), coverage.contributingModels(),
                     formal == null ? "n/a" : formal.verdict().name(),
                     formal == null ? "n/a" : String.valueOf(formal.probes()),
@@ -306,7 +296,7 @@ public class BenchmarkRunner {
                     formal == null ? "n/a" : String.valueOf(formal.tooWeak()),
                     formal == null ? "n/a" : String.valueOf(formal.tooStrict()),
                     formal == null ? "n/a" : String.valueOf(formal.undecided()),
-                    baseIds, joinIds(coverage.coveredIds()), excludedIds, finalErrors);
+                    joinIds(coverage.coveredIds()), excludedIds, finalErrors);
             csvWriter.flush();
         }
     }
@@ -457,10 +447,8 @@ public class BenchmarkRunner {
         }
         // Uj viselkedesnel a lefedettseget a rejtett referenciaval kiegeszitett rendszeren merjuk, mert ott a
         // kimeneteket csak az LLM szabalyai kenyszeritenek ki (azok helyesseget a FormalizationChecker meri).
-        // Az ablacionak (szcenario nelkuli generalas) itt nincs ertelme: n/a.
-        return reference == null
-                ? new ValidatedAnswer(solverOnlyModels(), suite, scenarios.size() - excluded.size(), excluded)
-                : new ValidatedAnswer(null, referenceSuite, scenarios.size() - excluded.size(), excluded);
+        return new ValidatedAnswer(reference == null ? suite : referenceSuite, scenarios.size() - excluded.size(),
+                excluded);
     }
 
     private List<Set<String>> referenceModels(String trueSystem, String facts, String label, ObjectNode verdict) {
@@ -564,17 +552,6 @@ public class BenchmarkRunner {
             }
         }
         return false;
-    }
-
-    private List<Set<String>> solverOnlyModels() {
-        try {
-            // Ablacio (best effort): a megszoritasok szcenario nelkul, ahogy az elso benchmark-futasban.
-            // A szabad keresest a solver neha nem fejezi be idoben; ez a futas sikeret nem befolyasolja.
-            return validator.validateAndExtractModels(CONSTRAINTS_PATH, baseModelsToExtract);
-        } catch (Exception e) {
-            System.out.println("      (ablacio: szcenario nelkuli generalas sikertelen - " + e.getMessage() + ")");
-            return null;
-        }
     }
 
     private static String joinIds(Set<String> ids) {
