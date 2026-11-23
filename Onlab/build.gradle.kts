@@ -24,7 +24,7 @@ application {
     mainClass = "org.thesis.Main"
 }
 
-// Usage: gradlew run --args="manual" | "benchmark" | "compare" | "all"
+// Usage: gradlew run --args="generate REQ_02" | "manual" | "benchmark" | "compare" | "all"
 tasks.named<JavaExec>("run") {
     workingDir = projectDir
 }

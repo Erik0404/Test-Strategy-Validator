@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.thesis.TestStrategyGenerator.TestStrategyGenerator;
 import org.thesis.ai.AiClient;
 import org.thesis.refinery.RefineryValidator;
 import org.thesis.refinery.RefineryValidator.Feasibility;
@@ -64,7 +65,8 @@ public class BenchmarkRunner {
     private record ExcludedScenario(String id, String covers, String facts) {
     }
 
-    private record ValidatedAnswer(List<Set<String>> suite, int scenarioCount, List<ExcludedScenario> excluded) {
+    private record ValidatedAnswer(List<Set<String>> suite, int scenarioCount, List<ExcludedScenario> excluded,
+                                   List<List<Set<String>>> modelsPerScenario) {
     }
 
     private record BridgeAnswer(JsonNode root, long latencyMs) {
@@ -128,6 +130,42 @@ public class BenchmarkRunner {
         System.out.println("Benchmark kesz! Eredmenyek kimentve: " + outputCsvPath);
         System.out.println("Kizart (szerkezetileg lehetetlen) negativ szcenariok: " + auditPath);
         System.out.println("Az LLM-hivasok teljes naploja: " + logPath);
+    }
+
+    public boolean generateStrategyReport(String label, String requirementText, String metaModelPath, Path reportPath)
+            throws Exception {
+        // Az architektura-abra szerinti folyamat egyetlen kovetelmenyre: keres -> LLM -> validacio -> javitasi hurok
+        // -> riport. Ugyanazt a kerest (requestAnswer) es validaciot (validateAnswer) hasznalja, mint a benchmark,
+        // csak ground truth, rejtett referencia es meres nelkul.
+        String metaModel = Files.readString(Path.of(metaModelPath));
+        Files.writeString(Paths.get(CONSTRAINTS_PATH), metaModel);
+        metaStatements = validator.statementCount(CONSTRAINTS_PATH);
+
+        List<String> rejections = new ArrayList<>();
+        String lastError = null;
+        for (int iter = 1; iter <= maxRetries; iter++) {
+            System.out.println(" -> " + iter + ". probalkozas (" + model + ")");
+            JsonNode root = requestAnswer(requirementText, metaModel, lastError).root();
+            ValidatedAnswer answer;
+            try {
+                if (root.has("formatError")) {
+                    throw new IllegalStateException(root.get("formatError").asText());
+                }
+                answer = validateAnswer(root, metaModel, mapper.createArrayNode(), null);
+            } catch (Exception e) {
+                // Javitasi hurok: a hibauzenet a kovetkezo keresben visszamegy az LLM-nek.
+                lastError = String.valueOf(e.getMessage());
+                rejections.add(lastError);
+                System.out.println("    HIBA: " + lastError.replace("\r", " ").replace("\n", " "));
+                continue;
+            }
+            TestStrategyGenerator.writeReport(reportPath, new TestStrategyGenerator.ReportInput(label, requirementText,
+                    model, metaModel, root, answer.modelsPerScenario(), rejections, maxRetries));
+            System.out.println("    SIKERES validacio. Tesztstrategia-riport: " + reportPath);
+            return true;
+        }
+        System.out.println("Nem sikerult ervenyes valaszt kapni " + maxRetries + " probalkozasbol, riport nem keszult.");
+        return false;
     }
 
     private ObjectNode configRecord(String outputCsvPath) {
@@ -369,6 +407,8 @@ public class BenchmarkRunner {
         }
         List<Set<String>> suite = new ArrayList<>();
         List<Set<String>> referenceSuite = new ArrayList<>();
+        // A riporthoz: szcenarionkent a peldanymodellek, a testScenarios tomb sorrendjeben (kizart szcenarional ures).
+        List<List<Set<String>>> modelsPerScenario = new ArrayList<>();
         List<String> rejected = new ArrayList<>();
         List<ExcludedScenario> excluded = new ArrayList<>();
         Set<String> conditionIds = new HashSet<>();
@@ -408,6 +448,7 @@ public class BenchmarkRunner {
                 verdict.put("verdict", "SAT");
                 verdict.put("models", models.size());
                 suite.addAll(models);
+                modelsPerScenario.add(models);
                 if (reference != null) {
                     referenceSuite.addAll(referenceModels(trueSystem, facts, label, verdict));
                 }
@@ -421,6 +462,7 @@ public class BenchmarkRunner {
                     System.out.println("      " + label + " -> szerkezetileg lehetetlen negativ eset: kizarva");
                     verdict.put("verdict", "EXCLUDED_INFEASIBLE_NEGATIVE");
                     excluded.add(new ExcludedScenario(id, scenario.path("covers").toString(), facts));
+                    modelsPerScenario.add(List.of());
                 } else {
                     String diagnosis = diagnose(structural, trueSystem, facts);
                     System.out.println("      " + label + " -> UNSATISFIABLE (" + DIAGNOSES.get(diagnosis) + ")");
@@ -448,7 +490,7 @@ public class BenchmarkRunner {
         // Uj viselkedesnel a lefedettseget a rejtett referenciaval kiegeszitett rendszeren merjuk, mert ott a
         // kimeneteket csak az LLM szabalyai kenyszeritenek ki (azok helyesseget a FormalizationChecker meri).
         return new ValidatedAnswer(reference == null ? suite : referenceSuite, scenarios.size() - excluded.size(),
-                excluded);
+                excluded, modelsPerScenario);
     }
 
     private List<Set<String>> referenceModels(String trueSystem, String facts, String label, ObjectNode verdict) {

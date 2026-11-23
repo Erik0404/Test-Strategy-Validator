@@ -1,5 +1,7 @@
 package org.thesis;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.thesis.benchmark.BenchmarkRunner;
 import org.thesis.benchmark.CoverageComparator;
 import org.thesis.benchmark.ManualSuiteRunner;
@@ -7,12 +9,14 @@ import org.thesis.refinery.RefineryValidator;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -50,6 +54,7 @@ public class Main {
 
         switch (mode) {
             case "manual" -> runManual();
+            case "generate" -> runGenerate(args);
             case "benchmark" -> runBenchmark(args);
             case "compare" -> runCompare(benchmarkArgument(args));
             case "plots" -> runPlots(benchmarkArgument(args));
@@ -63,6 +68,10 @@ public class Main {
             default -> {
                 System.out.println("""
                         Hasznalat: Main <mode>
+                          generate   - generate <kovetelmeny> [modell]: a teljes folyamat EGY kovetelmenyre (LLM -> validacio
+                                       -> javitasi hurok), a vegen tesztstrategia-riporttal (results/TestStrategy_*.md).
+                                       <kovetelmeny>: azonosito a benchmark_requirements.json-bol (pl. REQ_02), egy
+                                       szovegfajl eleresi utja, vagy maga a kovetelmeny szovege idezojelben
                           manual     - a kezzel irt (golden) teszt-keszletek futtatasa es lefedettsegmerese (nincs LLM hivas)
                           benchmark  - benchmark [modell] [futas/kovetelmeny]: az LLM altal generalt teszt-keszletek
                                        merese (LLM hivasokkal); alapertelmezes: deepseek/deepseek-v4.1-flash, 5 futas
@@ -84,6 +93,47 @@ public class Main {
         Path report = RESULTS.resolve("ManualCoverageReport_" + STAMP + ".md");
         new ManualSuiteRunner(10).run(GROUND_TRUTH, META_MODEL, csv.toString(), report.toString());
         return csv;
+    }
+
+    private static void runGenerate(String[] args) throws Exception {
+        if (args.length < 2) {
+            throw new IllegalArgumentException(
+                    "Hasznalat: generate <kovetelmeny-azonosito | szovegfajl | \"kovetelmeny szovege\"> [modell]");
+        }
+        String model = args.length > 2 ? args[2] : DEFAULT_MODEL;
+        // A kovetelmeny harom modon adhato meg: azonosito a keszletbol, szovegfajl, vagy maga a szoveg.
+        String label = "custom";
+        String requirement = args[1];
+        List<Map<String, String>> dataset = new ObjectMapper().readValue(Files.readString(Path.of(DATASET)),
+                new TypeReference<>() {});
+        Map<String, String> known = dataset.stream()
+                .filter(entry -> args[1].equalsIgnoreCase(entry.get("id"))).findFirst().orElse(null);
+        if (known != null) {
+            label = known.get("id");
+            requirement = known.get("text");
+        } else if (isFile(args[1])) {
+            label = Path.of(args[1]).getFileName().toString().replaceFirst("\\.[^.]+$", "");
+            requirement = Files.readString(Path.of(args[1])).strip();
+        } else if (!args[1].strip().contains(" ")) {
+            // Egyetlen szo nem kovetelmenyszoveg: elirt azonosito vagy hianyzo fajl, ne menjen el az LLM-nek.
+            throw new IllegalArgumentException("Ismeretlen kovetelmeny: '" + args[1] + "' (nem azonosito a "
+                    + DATASET + " fajlban, es nem letezo fajl). Ismert azonositok: "
+                    + String.join(", ", dataset.stream().map(entry -> entry.get("id")).toList()));
+        }
+        System.out.println("### Tesztstrategia generalasa (" + label + ", " + model + ") ###");
+        System.out.println(requirement);
+        String tag = (label + "_" + model).replaceAll("[^A-Za-z0-9._-]+", "-");
+        Path report = RESULTS.resolve("TestStrategy_" + STAMP + "_" + tag + ".md");
+        // Legfeljebb 3 probalkozas: ugyanaz a javitasi hurok, mint a benchmarkban.
+        new BenchmarkRunner(3, 1, model).generateStrategyReport(label, requirement, META_MODEL, report);
+    }
+
+    private static boolean isFile(String argument) {
+        try {
+            return Files.isRegularFile(Path.of(argument));
+        } catch (InvalidPathException e) {
+            return false;
+        }
     }
 
     private static Path runBenchmark(String[] args) throws Exception {
