@@ -11,7 +11,7 @@
 %     -> the condition-side objects of REQ_01 / REQ_02 are instantiated.
 %   * error missingArrivalEventBubble / missingStandstillBubble
 %     -> ArrivalEvent and StandstillBubble must be present in EVERY target
-%        port (TMCPort, PICPort, screenPort).
+%        port (trainControlPort, passengerDisplayPort, screenPort).
 %   * error forbiddenDepartureBubbleExists
 %     -> no DepartureEvent object may exist at all.
 % =====================================================================

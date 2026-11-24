@@ -9,7 +9,7 @@
 %
 % What the metamodel derives automatically: the same as for T3
 % (EmergencyBubble on all five ports, doors open, EvacuationBubble on
-% PICPort and screenPort, no regular bubbles). With the REQ_08 reference
+% passengerDisplayPort and screenPort, no regular bubbles). With the REQ_08 reference
 % rules the EvacuationBubble is also displayed on both ControlScreens.
 % =====================================================================
 

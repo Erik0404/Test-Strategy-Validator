@@ -1,7 +1,7 @@
 [
   {
     "reqId": "REQ_01",
-    "text": "IF the trainSpeed is ZeroSpeed THEN the NearObc OR FarObc must send StandstillBubble to the following Component(s): TrainManagementComponent via TMCPort OR PassengerInformationComponent via PICPort OR OperationScreen via screenPort.",
+    "text": "IF the trainSpeed is ZeroSpeed THEN the ComputerA OR ComputerB must send StandstillBubble to the following Component(s): TrainControlComponent via trainControlPort OR PassengerDisplayComponent via passengerDisplayPort OR OperationScreen via screenPort.",
     "manualSuite": [
       "src/main/resources/manual/T1_arrival.refinery",
       "src/main/resources/manual/T2_departure.refinery"
@@ -34,24 +34,24 @@
         "description": "A StandstillBubble object is instantiated while the train is at ZeroSpeed."
       },
       {
-        "id": "I01_E_TMC",
+        "id": "I01_E_TrainControl",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "TMCPort",
+        "source": "trainControlPort",
         "type": "StandstillBubble",
         "negated": false,
         "traceTo": "E1",
-        "description": "StandstillBubble reaches the TrainManagementComponent through TMCPort."
+        "description": "StandstillBubble reaches the TrainControlComponent through trainControlPort."
       },
       {
-        "id": "I01_E_PIC",
+        "id": "I01_E_PassengerDisplay",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "PICPort",
+        "source": "passengerDisplayPort",
         "type": "StandstillBubble",
         "negated": false,
         "traceTo": "E2",
-        "description": "StandstillBubble reaches the PassengerInformationComponent through PICPort."
+        "description": "StandstillBubble reaches the PassengerDisplayComponent through passengerDisplayPort."
       },
       {
         "id": "I01_E_SCR",
@@ -64,20 +64,20 @@
         "description": "StandstillBubble reaches the OperationScreen through screenPort."
       },
       {
-        "id": "I01_EN_NoStandstillTMC",
+        "id": "I01_EN_NoStandstillTrainControl",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "TMCPort",
+        "source": "trainControlPort",
         "type": "StandstillBubble",
         "negated": true,
         "traceTo": "E1",
-        "description": "Negative branch: at least one test where TMCPort does NOT carry a StandstillBubble."
+        "description": "Negative branch: at least one test where trainControlPort does NOT carry a StandstillBubble."
       }
     ]
   },
   {
     "reqId": "REQ_02",
-    "text": "IF the train event is Arrival AND the doors are DoorsOpen THEN the PassengerInformationComponent must receive an ArrivalEvent via PICPort.",
+    "text": "IF the train event is Arrival AND the doors are DoorsOpen THEN the PassengerDisplayComponent must receive an ArrivalEvent via passengerDisplayPort.",
     "manualSuite": [
       "src/main/resources/manual/T1_arrival.refinery",
       "src/main/resources/manual/T2_departure.refinery"
@@ -125,30 +125,30 @@
         "description": "An ArrivalEvent bubble object is instantiated."
       },
       {
-        "id": "I02_E_PIC_Arrival",
+        "id": "I02_E_PassengerDisplay_Arrival",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "PICPort",
+        "source": "passengerDisplayPort",
         "type": "ArrivalEvent",
         "negated": false,
         "traceTo": "E1",
-        "description": "ArrivalEvent reaches the PassengerInformationComponent through PICPort."
+        "description": "ArrivalEvent reaches the PassengerDisplayComponent through passengerDisplayPort."
       },
       {
-        "id": "I02_EN_PIC_NoArrival",
+        "id": "I02_EN_PassengerDisplay_NoArrival",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "PICPort",
+        "source": "passengerDisplayPort",
         "type": "ArrivalEvent",
         "negated": true,
         "traceTo": "E1",
-        "description": "Negative branch: a test where PICPort does NOT carry an ArrivalEvent."
+        "description": "Negative branch: a test where passengerDisplayPort does NOT carry an ArrivalEvent."
       }
     ]
   },
   {
     "reqId": "REQ_03",
-    "text": "IF the train event is Departure AND the speed is MovingSpeed THEN the TrainManagementComponent must receive a DepartureEvent bubble via TMCPort.",
+    "text": "IF the train event is Departure AND the speed is MovingSpeed THEN the TrainControlComponent must receive a DepartureEvent bubble via trainControlPort.",
     "manualSuite": [
       "src/main/resources/manual/T1_arrival.refinery",
       "src/main/resources/manual/T2_departure.refinery"
@@ -196,30 +196,30 @@
         "description": "A DepartureEvent bubble object is instantiated."
       },
       {
-        "id": "I03_E_TMC_Departure",
+        "id": "I03_E_TrainControl_Departure",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "TMCPort",
+        "source": "trainControlPort",
         "type": "DepartureEvent",
         "negated": false,
         "traceTo": "E1",
-        "description": "DepartureEvent reaches the TrainManagementComponent through TMCPort."
+        "description": "DepartureEvent reaches the TrainControlComponent through trainControlPort."
       },
       {
-        "id": "I03_EN_TMC_NoDeparture",
+        "id": "I03_EN_TrainControl_NoDeparture",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "TMCPort",
+        "source": "trainControlPort",
         "type": "DepartureEvent",
         "negated": true,
         "traceTo": "E1",
-        "description": "Negative branch: a test where TMCPort does NOT carry a DepartureEvent."
+        "description": "Negative branch: a test where trainControlPort does NOT carry a DepartureEvent."
       }
     ]
   },
   {
     "reqId": "REQ_04",
-    "text": "IF the train is in an Arrival event, THEN both the TrainManagementComponent via TMCPort AND the OperationScreen via screenPort must receive an ArrivalEvent, AND NO DepartureEvent is allowed in these ports.",
+    "text": "IF the train is in an Arrival event, THEN both the TrainControlComponent via trainControlPort AND the OperationScreen via screenPort must receive an ArrivalEvent, AND NO DepartureEvent is allowed in these ports.",
     "manualSuite": [
       "src/main/resources/manual/T1_arrival.refinery",
       "src/main/resources/manual/T2_departure.refinery"
@@ -251,14 +251,14 @@
         "description": "An ArrivalEvent bubble object is instantiated."
       },
       {
-        "id": "I04_E_TMC_Arrival",
+        "id": "I04_E_TrainControl_Arrival",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "TMCPort",
+        "source": "trainControlPort",
         "type": "ArrivalEvent",
         "negated": false,
         "traceTo": "E1",
-        "description": "ArrivalEvent reaches the TrainManagementComponent through TMCPort."
+        "description": "ArrivalEvent reaches the TrainControlComponent through trainControlPort."
       },
       {
         "id": "I04_E_SCR_Arrival",
@@ -271,15 +271,15 @@
         "description": "ArrivalEvent reaches the OperationScreen through screenPort."
       },
       {
-        "id": "I04_E_TMC_NoDeparture",
+        "id": "I04_E_TrainControl_NoDeparture",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "TMCPort",
+        "source": "trainControlPort",
         "type": "DepartureEvent",
         "negated": true,
         "guardType": "Arrival",
         "traceTo": "E3",
-        "description": "Safety side condition: an Arrival test witnessing that TMCPort carries no DepartureEvent."
+        "description": "Safety side condition: an Arrival test witnessing that trainControlPort carries no DepartureEvent."
       },
       {
         "id": "I04_E_SCR_NoDeparture",
@@ -296,7 +296,7 @@
   },
   {
     "reqId": "REQ_05",
-    "text": "IF the train event is Departure AND the doors are DoorsClosed THEN all target ports (TrainManagementComponent, PassengerInformationComponent, and OperationScreen) must receive a DepartureEvent, and simultaneously ensure that neither ArrivalEvent nor StandstillBubble are generated.",
+    "text": "IF the train event is Departure AND the doors are DoorsClosed THEN all target ports (TrainControlComponent, PassengerDisplayComponent, and OperationScreen) must receive a DepartureEvent, and simultaneously ensure that neither ArrivalEvent nor StandstillBubble are generated.",
     "manualSuite": [
       "src/main/resources/manual/T1_arrival.refinery",
       "src/main/resources/manual/T2_departure.refinery"
@@ -344,24 +344,24 @@
         "description": "A DepartureEvent bubble object is instantiated."
       },
       {
-        "id": "I05_E_TMC_Dep",
+        "id": "I05_E_TrainControl_Dep",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "TMCPort",
+        "source": "trainControlPort",
         "type": "DepartureEvent",
         "negated": false,
         "traceTo": "E1",
-        "description": "DepartureEvent reaches the TrainManagementComponent through TMCPort."
+        "description": "DepartureEvent reaches the TrainControlComponent through trainControlPort."
       },
       {
-        "id": "I05_E_PIC_Dep",
+        "id": "I05_E_PassengerDisplay_Dep",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "PICPort",
+        "source": "passengerDisplayPort",
         "type": "DepartureEvent",
         "negated": false,
         "traceTo": "E2",
-        "description": "DepartureEvent reaches the PassengerInformationComponent through PICPort."
+        "description": "DepartureEvent reaches the PassengerDisplayComponent through passengerDisplayPort."
       },
       {
         "id": "I05_E_SCR_Dep",
@@ -395,7 +395,7 @@
   },
   {
     "reqId": "REQ_06",
-    "text": "IF the train event is EmergencyStop, caused either by ObstacleDetected OR by PassengerAlarm, THEN the NearObc AND FarObc must send an EmergencyBubble to the TrainManagementComponent via TMCPort, the PassengerInformationComponent via PICPort, the OperationScreen via screenPort AND to both Wayside units via WCU1Port AND WCU2Port. IF the EmergencyStop happens WithinStoppingWindow THEN the doors must be DoorsOpen AND an EvacuationBubble must be sent to the PassengerInformationComponent via PICPort AND to the OperationScreen via screenPort; IF it happens OutsideStoppingWindow THEN the doors must remain DoorsClosed AND NO EvacuationBubble is allowed. During an EmergencyStop NO ArrivalEvent, DepartureEvent OR StandstillBubble is allowed.",
+    "text": "IF the train event is EmergencyStop, caused either by ObstacleDetected OR by PassengerAlarm, THEN the ComputerA AND ComputerB must send an EmergencyBubble to the TrainControlComponent via trainControlPort, the PassengerDisplayComponent via passengerDisplayPort, the OperationScreen via screenPort AND to both Wayside units via wayside1Port AND wayside2Port. IF the EmergencyStop happens WithinStoppingWindow THEN the doors must be DoorsOpen AND an EvacuationBubble must be sent to the PassengerDisplayComponent via passengerDisplayPort AND to the OperationScreen via screenPort; IF it happens OutsideStoppingWindow THEN the doors must remain DoorsClosed AND NO EvacuationBubble is allowed. During an EmergencyStop NO ArrivalEvent, DepartureEvent OR StandstillBubble is allowed.",
     "manualSuite": [
       "src/main/resources/manual/T1_arrival.refinery",
       "src/main/resources/manual/T3_emergency_at_platform.refinery",
@@ -469,24 +469,24 @@
         "description": "An EmergencyBubble object is instantiated during an EmergencyStop."
       },
       {
-        "id": "I06_E_TMC_Emergency",
+        "id": "I06_E_TrainControl_Emergency",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "TMCPort",
+        "source": "trainControlPort",
         "type": "EmergencyBubble",
         "negated": false,
         "traceTo": "E1",
-        "description": "EmergencyBubble reaches the TrainManagementComponent through TMCPort."
+        "description": "EmergencyBubble reaches the TrainControlComponent through trainControlPort."
       },
       {
-        "id": "I06_E_PIC_Emergency",
+        "id": "I06_E_PassengerDisplay_Emergency",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "PICPort",
+        "source": "passengerDisplayPort",
         "type": "EmergencyBubble",
         "negated": false,
         "traceTo": "E2",
-        "description": "EmergencyBubble reaches the PassengerInformationComponent through PICPort."
+        "description": "EmergencyBubble reaches the PassengerDisplayComponent through passengerDisplayPort."
       },
       {
         "id": "I06_E_SCR_Emergency",
@@ -499,34 +499,34 @@
         "description": "EmergencyBubble reaches the OperationScreen through screenPort."
       },
       {
-        "id": "I06_E_WCU1_Emergency",
+        "id": "I06_E_Wayside1_Emergency",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "WCU1Port",
+        "source": "wayside1Port",
         "type": "EmergencyBubble",
         "negated": false,
         "traceTo": "E4",
-        "description": "EmergencyBubble reaches the first Wayside unit through WCU1Port."
+        "description": "EmergencyBubble reaches the first Wayside unit through wayside1Port."
       },
       {
-        "id": "I06_E_WCU2_Emergency",
+        "id": "I06_E_Wayside2_Emergency",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "WCU2Port",
+        "source": "wayside2Port",
         "type": "EmergencyBubble",
         "negated": false,
         "traceTo": "E5",
-        "description": "EmergencyBubble reaches the second Wayside unit through WCU2Port."
+        "description": "EmergencyBubble reaches the second Wayside unit through wayside2Port."
       },
       {
-        "id": "I06_EN_TMC_NoEmergency",
+        "id": "I06_EN_TrainControl_NoEmergency",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "TMCPort",
+        "source": "trainControlPort",
         "type": "EmergencyBubble",
         "negated": true,
         "traceTo": "E1",
-        "description": "Negative branch: a test where TMCPort does NOT carry an EmergencyBubble."
+        "description": "Negative branch: a test where trainControlPort does NOT carry an EmergencyBubble."
       },
       {
         "id": "I06_E_DoorsOpenAtPlatform",
@@ -558,14 +558,14 @@
         "description": "An EvacuationBubble object is instantiated during an EmergencyStop."
       },
       {
-        "id": "I06_E_PIC_Evacuation",
+        "id": "I06_E_PassengerDisplay_Evacuation",
         "kind": "LINK",
         "relation": "allowedBubbles",
-        "source": "PICPort",
+        "source": "passengerDisplayPort",
         "type": "EvacuationBubble",
         "negated": false,
         "traceTo": "E7",
-        "description": "EvacuationBubble reaches the PassengerInformationComponent through PICPort."
+        "description": "EvacuationBubble reaches the PassengerDisplayComponent through passengerDisplayPort."
       },
       {
         "id": "I06_E_SCR_Evacuation",
@@ -617,7 +617,7 @@
   },
   {
     "reqId": "REQ_07",
-    "text": "IF the train event is Arrival THEN the ControlScreen of both OnBoardComputers must display the StandstillBubble via NearHmiPort AND FarHmiPort.",
+    "text": "IF the train event is Arrival THEN the ControlScreen of both VehicleComputers must display the StandstillBubble via HidAPort AND HidBPort.",
     "referenceRules": "src/main/resources/coverage/reference/REQ_07.problem",
     "manualSuite": [
       "src/main/resources/manual/T1_arrival.refinery",
@@ -642,42 +642,42 @@
         "description": "Negative branch: a test without an Arrival event."
       },
       {
-        "id": "I07_E_NearHmi_Standstill",
+        "id": "I07_E_HidA_Standstill",
         "kind": "LINK",
-        "relation": "obcAllowedBubbles",
-        "source": "NearHmiPort",
+        "relation": "moduleAllowedBubbles",
+        "source": "HidAPort",
         "type": "StandstillBubble",
         "negated": false,
         "guardType": "Arrival",
         "traceTo": "E1",
-        "description": "An Arrival test in which the ControlScreen of the NearObc displays the StandstillBubble."
+        "description": "An Arrival test in which the ControlScreen of the ComputerA displays the StandstillBubble."
       },
       {
-        "id": "I07_E_FarHmi_Standstill",
+        "id": "I07_E_HidB_Standstill",
         "kind": "LINK",
-        "relation": "obcAllowedBubbles",
-        "source": "FarHmiPort",
+        "relation": "moduleAllowedBubbles",
+        "source": "HidBPort",
         "type": "StandstillBubble",
         "negated": false,
         "guardType": "Arrival",
         "traceTo": "E2",
-        "description": "An Arrival test in which the ControlScreen of the FarObc displays the StandstillBubble."
+        "description": "An Arrival test in which the ControlScreen of the ComputerB displays the StandstillBubble."
       },
       {
-        "id": "I07_EN_NearHmi_NoStandstill",
+        "id": "I07_EN_HidA_NoStandstill",
         "kind": "LINK",
-        "relation": "obcAllowedBubbles",
-        "source": "NearHmiPort",
+        "relation": "moduleAllowedBubbles",
+        "source": "HidAPort",
         "type": "StandstillBubble",
         "negated": true,
         "traceTo": "E1",
-        "description": "Negative branch: a test in which the ControlScreen of the NearObc displays no StandstillBubble."
+        "description": "Negative branch: a test in which the ControlScreen of the ComputerA displays no StandstillBubble."
       }
     ]
   },
   {
     "reqId": "REQ_08",
-    "text": "IF the train event is EmergencyStop caused by PassengerAlarm AND it happens WithinStoppingWindow, THEN the ControlScreen of both OnBoardComputers must display the EvacuationBubble via NearHmiPort AND FarHmiPort. IF the EmergencyStop is caused by ObstacleDetected, THEN NO EvacuationBubble may be displayed on any ControlScreen.",
+    "text": "IF the train event is EmergencyStop caused by PassengerAlarm AND it happens WithinStoppingWindow, THEN the ControlScreen of both VehicleComputers must display the EvacuationBubble via HidAPort AND HidBPort. IF the EmergencyStop is caused by ObstacleDetected, THEN NO EvacuationBubble may be displayed on any ControlScreen.",
     "referenceRules": "src/main/resources/coverage/reference/REQ_08.problem",
     "manualSuite": [
       "src/main/resources/manual/T3_emergency_at_platform.refinery",
@@ -727,37 +727,37 @@
         "description": "An EmergencyStop caused by ObstacleDetected."
       },
       {
-        "id": "I08_E_NearHmi_Evacuation",
+        "id": "I08_E_HidA_Evacuation",
         "kind": "LINK",
-        "relation": "obcAllowedBubbles",
-        "source": "NearHmiPort",
+        "relation": "moduleAllowedBubbles",
+        "source": "HidAPort",
         "type": "EvacuationBubble",
         "negated": false,
         "guardType": "PassengerAlarm",
         "traceTo": "E1",
-        "description": "A PassengerAlarm test in which the ControlScreen of the NearObc displays the EvacuationBubble."
+        "description": "A PassengerAlarm test in which the ControlScreen of the ComputerA displays the EvacuationBubble."
       },
       {
-        "id": "I08_E_FarHmi_Evacuation",
+        "id": "I08_E_HidB_Evacuation",
         "kind": "LINK",
-        "relation": "obcAllowedBubbles",
-        "source": "FarHmiPort",
+        "relation": "moduleAllowedBubbles",
+        "source": "HidBPort",
         "type": "EvacuationBubble",
         "negated": false,
         "guardType": "PassengerAlarm",
         "traceTo": "E2",
-        "description": "A PassengerAlarm test in which the ControlScreen of the FarObc displays the EvacuationBubble."
+        "description": "A PassengerAlarm test in which the ControlScreen of the ComputerB displays the EvacuationBubble."
       },
       {
-        "id": "I08_EN_NearHmi_NoEvacuation",
+        "id": "I08_EN_HidA_NoEvacuation",
         "kind": "LINK",
-        "relation": "obcAllowedBubbles",
-        "source": "NearHmiPort",
+        "relation": "moduleAllowedBubbles",
+        "source": "HidAPort",
         "type": "EvacuationBubble",
         "negated": true,
         "guardType": "EvacuationBubble",
         "traceTo": "E3",
-        "description": "Prohibition: a test in which an EvacuationBubble exists but the ControlScreen of the NearObc does not display it (ObstacleDetected at a platform)."
+        "description": "Prohibition: a test in which an EvacuationBubble exists but the ControlScreen of the ComputerA does not display it (ObstacleDetected at a platform)."
       }
     ]
   }

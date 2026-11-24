@@ -7,10 +7,10 @@
 %   location = WithinStoppingWindow (the train is at a platform)
 %
 % What the metamodel derives automatically:
-%   * missingEmergencyBubble        -> EmergencyBubble on TMCPort, PICPort,
-%                                      screenPort, WCU1Port and WCU2Port
+%   * missingEmergencyBubble        -> EmergencyBubble on trainControlPort, passengerDisplayPort,
+%                                      screenPort, wayside1Port and wayside2Port
 %   * doorsNotReleasedForEvacuation -> emDoors must be DoorsOpen
-%   * missingEvacuationBubble       -> EvacuationBubble on PICPort and screenPort
+%   * missingEvacuationBubble       -> EvacuationBubble on passengerDisplayPort and screenPort
 %   * regularBubbleDuringEmergency  -> no ArrivalEvent / DepartureEvent /
 %                                      StandstillBubble object at all
 % =====================================================================

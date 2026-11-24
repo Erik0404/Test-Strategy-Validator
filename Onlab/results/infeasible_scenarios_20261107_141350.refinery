@@ -109,8 +109,8 @@ Arrival(arrEvent).
 trainEvent(t1, arrEvent).
 depSpeed(arrEvent, movingSpeed).
 MovingSpeed(movingSpeed).
-Port(TMCPort).
-isTargetTmc(TMCPort).
+Port(trainControlPort).
+isTargetTrainControl(trainControlPort).
 
 % REQ_04 | run 3 | iteration 1 | TS2 ["C1","!C2"]
 Arrival(arrivalEvent).
@@ -122,7 +122,7 @@ arrSpeed(arrivalEvent, zeroSpeed).
 arrWindow(arrivalEvent, withinWindow).
 arrDoors(arrivalEvent, doorsOpen).
 ArrivalEvent(arrivalBubble1).
-allowedBubbles(TMCPort, arrivalBubble1).
+allowedBubbles(trainControlPort, arrivalBubble1).
 !allowedBubbles(screenPort, arrivalBubble1).
 
 % REQ_04 | run 3 | iteration 1 | TS3 ["C1","!C3"]
@@ -136,7 +136,7 @@ arrWindow(arrivalEvent, withinWindow).
 arrDoors(arrivalEvent, doorsOpen).
 ArrivalEvent(arrivalBubble).
 DepartureEvent(departureBubble).
-allowedBubbles(TMCPort, arrivalBubble).
+allowedBubbles(trainControlPort, arrivalBubble).
 allowedBubbles(screenPort, departureBubble).
 
 % REQ_05 | run 1 | iteration 1 | TS3 ["!C2"]

@@ -2,41 +2,41 @@
   {
     "id": "REQ_01",
     "difficulty": "Easy",
-    "text": "IF the trainSpeed is ZeroSpeed THEN the NearObc OR FarObc must send StandstillBubble to the following Component(s): TrainManagementComponent via TMCPort OR PassengerInformationComponent via PICPort OR OperationScreen via screenPort."
+    "text": "IF the trainSpeed is ZeroSpeed THEN the ComputerA OR ComputerB must send StandstillBubble to the following Component(s): TrainControlComponent via trainControlPort OR PassengerDisplayComponent via passengerDisplayPort OR OperationScreen via screenPort."
   },
   {
     "id": "REQ_02",
     "difficulty": "Medium",
-    "text": "IF the train event is Arrival AND the doors are DoorsOpen THEN the PassengerInformationComponent must receive an ArrivalEvent via PICPort."
+    "text": "IF the train event is Arrival AND the doors are DoorsOpen THEN the PassengerDisplayComponent must receive an ArrivalEvent via passengerDisplayPort."
   },
   {
     "id": "REQ_03",
     "difficulty": "Medium",
-    "text": "IF the train event is Departure AND the speed is MovingSpeed THEN the TrainManagementComponent must receive a DepartureEvent bubble via TMCPort."
+    "text": "IF the train event is Departure AND the speed is MovingSpeed THEN the TrainControlComponent must receive a DepartureEvent bubble via trainControlPort."
   },
   {
     "id": "REQ_04",
     "difficulty": "Hard",
-    "text": "IF the train is in an Arrival event, THEN both the TrainManagementComponent via TMCPort AND the OperationScreen via screenPort must receive an ArrivalEvent, AND NO DepartureEvent is allowed in these ports."
+    "text": "IF the train is in an Arrival event, THEN both the TrainControlComponent via trainControlPort AND the OperationScreen via screenPort must receive an ArrivalEvent, AND NO DepartureEvent is allowed in these ports."
   },
   {
     "id": "REQ_05",
     "difficulty": "Extreme",
-    "text": "IF the train event is Departure AND the doors are DoorsClosed THEN all target ports (TrainManagementComponent, PassengerInformationComponent, and OperationScreen) must receive a DepartureEvent, and simultaneously ensure that neither ArrivalEvent nor StandstillBubble are generated."
+    "text": "IF the train event is Departure AND the doors are DoorsClosed THEN all target ports (TrainControlComponent, PassengerDisplayComponent, and OperationScreen) must receive a DepartureEvent, and simultaneously ensure that neither ArrivalEvent nor StandstillBubble are generated."
   },
   {
     "id": "REQ_06",
     "difficulty": "Complex",
-    "text": "IF the train event is EmergencyStop, caused either by ObstacleDetected OR by PassengerAlarm, THEN the NearObc AND FarObc must send an EmergencyBubble to the TrainManagementComponent via TMCPort, the PassengerInformationComponent via PICPort, the OperationScreen via screenPort AND to both Wayside units via WCU1Port AND WCU2Port. IF the EmergencyStop happens WithinStoppingWindow THEN the doors must be DoorsOpen AND an EvacuationBubble must be sent to the PassengerInformationComponent via PICPort AND to the OperationScreen via screenPort; IF it happens OutsideStoppingWindow THEN the doors must remain DoorsClosed AND NO EvacuationBubble is allowed. During an EmergencyStop NO ArrivalEvent, DepartureEvent OR StandstillBubble is allowed."
+    "text": "IF the train event is EmergencyStop, caused either by ObstacleDetected OR by PassengerAlarm, THEN the ComputerA AND ComputerB must send an EmergencyBubble to the TrainControlComponent via trainControlPort, the PassengerDisplayComponent via passengerDisplayPort, the OperationScreen via screenPort AND to both Wayside units via wayside1Port AND wayside2Port. IF the EmergencyStop happens WithinStoppingWindow THEN the doors must be DoorsOpen AND an EvacuationBubble must be sent to the PassengerDisplayComponent via passengerDisplayPort AND to the OperationScreen via screenPort; IF it happens OutsideStoppingWindow THEN the doors must remain DoorsClosed AND NO EvacuationBubble is allowed. During an EmergencyStop NO ArrivalEvent, DepartureEvent OR StandstillBubble is allowed."
   },
   {
     "id": "REQ_07",
     "difficulty": "Medium",
-    "text": "IF the train event is Arrival THEN the ControlScreen of both OnBoardComputers must display the StandstillBubble via NearHmiPort AND FarHmiPort."
+    "text": "IF the train event is Arrival THEN the ControlScreen of both VehicleComputers must display the StandstillBubble via HidAPort AND HidBPort."
   },
   {
     "id": "REQ_08",
     "difficulty": "Hard",
-    "text": "IF the train event is EmergencyStop caused by PassengerAlarm AND it happens WithinStoppingWindow, THEN the ControlScreen of both OnBoardComputers must display the EvacuationBubble via NearHmiPort AND FarHmiPort. IF the EmergencyStop is caused by ObstacleDetected, THEN NO EvacuationBubble may be displayed on any ControlScreen."
+    "text": "IF the train event is EmergencyStop caused by PassengerAlarm AND it happens WithinStoppingWindow, THEN the ControlScreen of both VehicleComputers must display the EvacuationBubble via HidAPort AND HidBPort. IF the EmergencyStop is caused by ObstacleDetected, THEN NO EvacuationBubble may be displayed on any ControlScreen."
   }
 ]

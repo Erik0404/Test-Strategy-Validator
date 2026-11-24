@@ -12,12 +12,12 @@
 %     equivalence (too weak / too strict, with counterexamples).
 % =====================================================================
 
-pred ref_hmiShowsStandstill(obcPort op) <->
-    obcAllowedBubbles(op, b),
+pred ref_hidShowsStandstill(ModulePort op) <->
+    moduleAllowedBubbles(op, b),
     StandstillBubble(b).
 
-error ref_standstillMissingOnHmi(obcPort op) <->
+error ref_standstillMissingOnHid(ModulePort op) <->
     trainEvent(_, e),
     Arrival(e),
-    isTargetObcPort(op),
-    !ref_hmiShowsStandstill(op).
+    isTargetModulePort(op),
+    !ref_hidShowsStandstill(op).

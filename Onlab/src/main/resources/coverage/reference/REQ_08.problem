@@ -6,11 +6,11 @@
 % system. It has to be integrated with the existing emergency rules:
 % the EvacuationBubble itself only exists during an EmergencyStop
 % WithinStoppingWindow (evacuationWithoutPlatformEmergency), and it is
-% always sent to PICPort and screenPort (missingEvacuationBubble).
+% always sent to passengerDisplayPort and screenPort (missingEvacuationBubble).
 % =====================================================================
 
-pred ref_hmiShowsEvacuation(obcPort op) <->
-    obcAllowedBubbles(op, b),
+pred ref_hidShowsEvacuation(ModulePort op) <->
+    moduleAllowedBubbles(op, b),
     EvacuationBubble(b).
 
 pred ref_passengerAlarmAtPlatform() <->
@@ -25,11 +25,11 @@ pred ref_obstacleEmergency() <->
     emCause(e, c),
     ObstacleDetected(c).
 
-error ref_evacuationMissingOnHmi(obcPort op) <->
+error ref_evacuationMissingOnHid(ModulePort op) <->
     ref_passengerAlarmAtPlatform(),
-    isTargetObcPort(op),
-    !ref_hmiShowsEvacuation(op).
+    isTargetModulePort(op),
+    !ref_hidShowsEvacuation(op).
 
-error ref_evacuationOnHmiForObstacle(obcPort op) <->
+error ref_evacuationOnHidForObstacle(ModulePort op) <->
     ref_obstacleEmergency(),
-    ref_hmiShowsEvacuation(op).
+    ref_hidShowsEvacuation(op).

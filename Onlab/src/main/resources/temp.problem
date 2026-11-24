@@ -11,7 +11,7 @@ class OdometryData.
 
 class System {
     contains Component[] SystemComponents
-    contains OnBoardComputer[2] redundantObc
+    contains VehicleComputer[2] redundantComputers
     contains OdometryData[1..2] systemOdometryData
     contains Bubble[] systemBubbles
 }
@@ -21,38 +21,38 @@ abstract class Component {
 }
 
 class OperationScreen extends Component.
-class TrainManagementComponent extends Component.
-class PassengerInformationComponent extends Component.
+class TrainControlComponent extends Component.
+class PassengerDisplayComponent extends Component.
 class Wayside extends Component.
 
-abstract class ObcComponent{
-    contains obcPort[1] obcPorts opposite obcParent
+abstract class ComputerModule{
+    contains ModulePort[1] modulePorts opposite moduleParent
 }
-class ProtectionComponent extends ObcComponent.
-class OperationComponent extends ObcComponent.
-class ControlScreen extends ObcComponent.
+class ProtectionComponent extends ComputerModule.
+class OperationComponent extends ComputerModule.
+class ControlScreen extends ComputerModule.
 class OdometryValue{
     OdometryData[1] measuredData
 }
 
-class obcPort{
-    ObcComponent obcParent opposite obcPorts
-    Bubble[] obcAllowedBubbles
-    obcPort[] obcConnectedTo opposite obcConnectedTo
+class ModulePort{
+    ComputerModule moduleParent opposite modulePorts
+    Bubble[] moduleAllowedBubbles
+    ModulePort[] moduleConnectedTo opposite moduleConnectedTo
 }
 
-class OnBoardComputer{
-    contains Port[1] onBoardComputerPort opposite onBoardComputerParent
-    contains ProtectionComponent[1] obcProtection
-    contains OperationComponent[1] obcOperation
-    contains ControlScreen[1] obcScreen
-    contains OdometryValue[1] odometryCalcA
-    contains OdometryValue[1] odometryCalcB
+class VehicleComputer{
+    contains Port[1] computerPort opposite computerParent
+    contains ProtectionComponent[1] protectionModule
+    contains OperationComponent[1] operationModule
+    contains ControlScreen[1] screenModule
+    contains OdometryValue[1] odometryCalc1
+    contains OdometryValue[1] odometryCalc2
 }
 
 class Port {
     Component parent opposite ComponentPorts
-    OnBoardComputer onBoardComputerParent opposite onBoardComputerPort
+    VehicleComputer computerParent opposite computerPort
     Bubble[] allowedBubbles
     Port[] connectedTo opposite connectedTo
 }
@@ -110,11 +110,12 @@ class EmergencyStop extends Event {
 % The concrete individuals of the system. Declaring them as atoms makes their names
 % usable as constants inside pred / error bodies (otherwise Refinery 0.2.0 reads an
 % unknown-looking name in a rule body as a fresh variable).
-atom t1, sys1, p1, p2, p3, p4, p5, NearObcu, FarObcu, NearOd, FarOd, screen,
-     TMC, PIC, WCU1, WCU2, screenPort, TMCPort, PICPort, WCU1Port, WCU2Port,
-     NearObcuPort, FarObcuPort, NearAtp, FarAtp, NearAtpPort, FarAtpPort, NearAto,
-     FarAto, NearAtoPort, FarAtoPort, NearHmi, FarHmi, NearHmiPort, FarHmiPort,
-     NearOVa, FarOVa, NearOVb, FarOVb.
+atom t1, sys1, p1, p2, p3, p4, p5, ComputerA, ComputerB, OdA, OdB,
+     screen, trainControl, passengerDisplay, wayside1, wayside2,
+     screenPort, trainControlPort, passengerDisplayPort, wayside1Port, wayside2Port,
+     ComputerAPort, ComputerBPort, ProtectionA, ProtectionB, ProtectionAPort, ProtectionBPort,
+     OperationA, OperationB, OperationAPort, OperationBPort, HidA, HidB, HidAPort, HidBPort,
+     OvA1, OvB1, OvA2, OvB2.
 
 Train(t1).
 System(sys1).
@@ -134,191 +135,191 @@ platformList(t1, p5).
 
 currentPlatform(t1, p1).
 
-OnBoardComputer(NearObcu).
-OnBoardComputer(FarObcu).
-redundantObc(sys1, NearObcu).
-redundantObc(sys1, FarObcu).
+VehicleComputer(ComputerA).
+VehicleComputer(ComputerB).
+redundantComputers(sys1, ComputerA).
+redundantComputers(sys1, ComputerB).
 
-OdometryData(NearOd).
-OdometryData(FarOd).
-systemOdometryData(sys1, NearOd).
-systemOdometryData(sys1, FarOd).
+OdometryData(OdA).
+OdometryData(OdB).
+systemOdometryData(sys1, OdA).
+systemOdometryData(sys1, OdB).
 
 OperationScreen(screen).
-TrainManagementComponent(TMC).
-PassengerInformationComponent(PIC).
-Wayside(WCU1).
-Wayside(WCU2).
+TrainControlComponent(trainControl).
+PassengerDisplayComponent(passengerDisplay).
+Wayside(wayside1).
+Wayside(wayside2).
 
 Port(screenPort).
-Port(TMCPort).
-Port(PICPort).
-Port(WCU1Port).
-Port(WCU2Port).
-Port(NearObcuPort).
-Port(FarObcuPort).
+Port(trainControlPort).
+Port(passengerDisplayPort).
+Port(wayside1Port).
+Port(wayside2Port).
+Port(ComputerAPort).
+Port(ComputerBPort).
 ComponentPorts(screen, screenPort).
-ComponentPorts(TMC, TMCPort).
-ComponentPorts(PIC, PICPort).
-ComponentPorts(WCU1, WCU1Port).
-ComponentPorts(WCU2, WCU2Port).
-onBoardComputerPort(NearObcu, NearObcuPort).
-onBoardComputerPort(FarObcu, FarObcuPort).
+ComponentPorts(trainControl, trainControlPort).
+ComponentPorts(passengerDisplay, passengerDisplayPort).
+ComponentPorts(wayside1, wayside1Port).
+ComponentPorts(wayside2, wayside2Port).
+computerPort(ComputerA, ComputerAPort).
+computerPort(ComputerB, ComputerBPort).
 
 parent(screenPort, screen).
-parent(TMCPort, TMC).
-parent(PICPort, PIC).
-parent(WCU1Port, WCU1).
-parent(WCU2Port, WCU2).
-onBoardComputerParent(NearObcuPort, NearObcu).
-onBoardComputerParent(FarObcuPort, FarObcu).
+parent(trainControlPort, trainControl).
+parent(passengerDisplayPort, passengerDisplay).
+parent(wayside1Port, wayside1).
+parent(wayside2Port, wayside2).
+computerParent(ComputerAPort, ComputerA).
+computerParent(ComputerBPort, ComputerB).
 
-connectedTo(screenPort, NearObcuPort).
-connectedTo(NearObcuPort, screenPort).
+connectedTo(screenPort, ComputerAPort).
+connectedTo(ComputerAPort, screenPort).
 
-connectedTo(TMCPort, NearObcuPort).
-connectedTo(NearObcuPort, TMCPort).
+connectedTo(trainControlPort, ComputerAPort).
+connectedTo(ComputerAPort, trainControlPort).
 
-connectedTo(PICPort, NearObcuPort).
-connectedTo(NearObcuPort, PICPort).
+connectedTo(passengerDisplayPort, ComputerAPort).
+connectedTo(ComputerAPort, passengerDisplayPort).
 
-connectedTo(WCU1Port, NearObcuPort).
-connectedTo(NearObcuPort, WCU1Port).
+connectedTo(wayside1Port, ComputerAPort).
+connectedTo(ComputerAPort, wayside1Port).
 
-connectedTo(WCU2Port, NearObcuPort).
-connectedTo(NearObcuPort, WCU2Port).
+connectedTo(wayside2Port, ComputerAPort).
+connectedTo(ComputerAPort, wayside2Port).
 
-connectedTo(screenPort, FarObcuPort).
-connectedTo(FarObcuPort, screenPort).
+connectedTo(screenPort, ComputerBPort).
+connectedTo(ComputerBPort, screenPort).
 
-connectedTo(TMCPort, FarObcuPort).
-connectedTo(FarObcuPort, TMCPort).
+connectedTo(trainControlPort, ComputerBPort).
+connectedTo(ComputerBPort, trainControlPort).
 
-connectedTo(PICPort, FarObcuPort).
-connectedTo(FarObcuPort, PICPort).
+connectedTo(passengerDisplayPort, ComputerBPort).
+connectedTo(ComputerBPort, passengerDisplayPort).
 
-connectedTo(WCU1Port, FarObcuPort).
-connectedTo(FarObcuPort, WCU1Port).
+connectedTo(wayside1Port, ComputerBPort).
+connectedTo(ComputerBPort, wayside1Port).
 
-connectedTo(WCU2Port, FarObcuPort).
-connectedTo(FarObcuPort, WCU2Port).
+connectedTo(wayside2Port, ComputerBPort).
+connectedTo(ComputerBPort, wayside2Port).
 
 SystemComponents(sys1, screen).
-SystemComponents(sys1, TMC).
-SystemComponents(sys1, PIC).
-SystemComponents(sys1, WCU1).
-SystemComponents(sys1, WCU2).
+SystemComponents(sys1, trainControl).
+SystemComponents(sys1, passengerDisplay).
+SystemComponents(sys1, wayside1).
+SystemComponents(sys1, wayside2).
 
-ProtectionComponent(NearAtp).
-ProtectionComponent(FarAtp).
-obcProtection(NearObcu, NearAtp).
-obcProtection(FarObcu, FarAtp).
-obcPort(NearAtpPort).
-obcPort(FarAtpPort).
+ProtectionComponent(ProtectionA).
+ProtectionComponent(ProtectionB).
+protectionModule(ComputerA, ProtectionA).
+protectionModule(ComputerB, ProtectionB).
+ModulePort(ProtectionAPort).
+ModulePort(ProtectionBPort).
 
-obcPorts(NearAtp, NearAtpPort).
-obcPorts(FarAtp, FarAtpPort).
-obcParent(NearAtpPort, NearAtp).
-obcParent(FarAtpPort, FarAtp).
+modulePorts(ProtectionA, ProtectionAPort).
+modulePorts(ProtectionB, ProtectionBPort).
+moduleParent(ProtectionAPort, ProtectionA).
+moduleParent(ProtectionBPort, ProtectionB).
 
-OperationComponent(NearAto).
-OperationComponent(FarAto).
-obcOperation(NearObcu, NearAto).
-obcOperation(FarObcu, FarAto).
-obcPort(NearAtoPort).
-obcPort(FarAtoPort).
+OperationComponent(OperationA).
+OperationComponent(OperationB).
+operationModule(ComputerA, OperationA).
+operationModule(ComputerB, OperationB).
+ModulePort(OperationAPort).
+ModulePort(OperationBPort).
 
-obcPorts(NearAto, NearAtoPort).
-obcPorts(FarAto, FarAtoPort).
-obcParent(NearAtoPort, NearAto).
-obcParent(FarAtoPort, FarAto).
+modulePorts(OperationA, OperationAPort).
+modulePorts(OperationB, OperationBPort).
+moduleParent(OperationAPort, OperationA).
+moduleParent(OperationBPort, OperationB).
 
-ControlScreen(NearHmi).
-ControlScreen(FarHmi).
-obcScreen(NearObcu, NearHmi).
-obcScreen(FarObcu, FarHmi).
-obcPort(NearHmiPort).
-obcPort(FarHmiPort).
+ControlScreen(HidA).
+ControlScreen(HidB).
+screenModule(ComputerA, HidA).
+screenModule(ComputerB, HidB).
+ModulePort(HidAPort).
+ModulePort(HidBPort).
 
-obcPorts(NearHmi, NearHmiPort).
-obcPorts(FarHmi, FarHmiPort).
-obcParent(NearHmiPort, NearHmi).
-obcParent(FarHmiPort, FarHmi).
+modulePorts(HidA, HidAPort).
+modulePorts(HidB, HidBPort).
+moduleParent(HidAPort, HidA).
+moduleParent(HidBPort, HidB).
 
-obcConnectedTo(NearAtpPort, NearAtoPort).
-obcConnectedTo(NearAtoPort, NearAtpPort).
+moduleConnectedTo(ProtectionAPort, OperationAPort).
+moduleConnectedTo(OperationAPort, ProtectionAPort).
 
-obcConnectedTo(NearHmiPort, NearAtoPort).
-obcConnectedTo(NearAtoPort, NearHmiPort).
+moduleConnectedTo(HidAPort, OperationAPort).
+moduleConnectedTo(OperationAPort, HidAPort).
 
-obcConnectedTo(NearHmiPort, NearAtpPort).
-obcConnectedTo(NearAtpPort, NearHmiPort).
+moduleConnectedTo(HidAPort, ProtectionAPort).
+moduleConnectedTo(ProtectionAPort, HidAPort).
 
-obcConnectedTo(FarAtpPort, FarAtoPort).
-obcConnectedTo(FarAtoPort, FarAtpPort).
+moduleConnectedTo(ProtectionBPort, OperationBPort).
+moduleConnectedTo(OperationBPort, ProtectionBPort).
 
-obcConnectedTo(FarHmiPort, FarAtoPort).
-obcConnectedTo(FarAtoPort, FarHmiPort).
+moduleConnectedTo(HidBPort, OperationBPort).
+moduleConnectedTo(OperationBPort, HidBPort).
 
-obcConnectedTo(FarHmiPort, FarAtpPort).
-obcConnectedTo(FarAtpPort, FarHmiPort).
+moduleConnectedTo(HidBPort, ProtectionBPort).
+moduleConnectedTo(ProtectionBPort, HidBPort).
 
-OdometryValue(NearOVa).
-OdometryValue(FarOVa).
-OdometryValue(NearOVb).
-OdometryValue(FarOVb).
+OdometryValue(OvA1).
+OdometryValue(OvB1).
+OdometryValue(OvA2).
+OdometryValue(OvB2).
 
-odometryCalcA(NearObcu, NearOVa).
-odometryCalcB(NearObcu, NearOVb).
-odometryCalcA(FarObcu, FarOVa).
-odometryCalcB(FarObcu, FarOVb).
+odometryCalc1(ComputerA, OvA1).
+odometryCalc2(ComputerA, OvA2).
+odometryCalc1(ComputerB, OvB1).
+odometryCalc2(ComputerB, OvB2).
 
-measuredData(NearOVa, NearOd).
-measuredData(NearOVb, NearOd).
-measuredData(FarOVa, FarOd).
-measuredData(FarOVb, FarOd).
+measuredData(OvA1, OdA).
+measuredData(OvA2, OdA).
+measuredData(OvB1, OdB).
+measuredData(OvB2, OdB).
 
 
 !exists(Train::new).
 !exists(System::new).
 !exists(Platform::new).
-!exists(OnBoardComputer::new).
+!exists(VehicleComputer::new).
 !exists(OdometryData::new).
 !exists(OperationComponent::new).
-!exists(TrainManagementComponent::new).
-!exists(PassengerInformationComponent::new).
+!exists(TrainControlComponent::new).
+!exists(PassengerDisplayComponent::new).
 !exists(Wayside::new).
 !exists(ProtectionComponent::new).
 !exists(OperationComponent::new).
 !exists(ControlScreen::new).
 !exists(OdometryValue::new).
 !exists(Port::new).
-!exists(obcPort::new).
+!exists(ModulePort::new).
 !exists(ProtectionStatus::new).
 default !connectedTo(*, *).
-default !obcConnectedTo(*, *).
+default !moduleConnectedTo(*, *).
 
 
-pred isTargetTmc(Port p) <->
-    TrainManagementComponent(tmc),
-    ComponentPorts(tmc, p).
+pred isTargetTrainControl(Port p) <->
+    TrainControlComponent(tc),
+    ComponentPorts(tc, p).
 
-pred isTargetPic(Port p) <->
-    PassengerInformationComponent(pic),
-    ComponentPorts(pic, p).
+pred isTargetPassengerDisplay(Port p) <->
+    PassengerDisplayComponent(pd),
+    ComponentPorts(pd, p).
 
 pred isTargetOscr(Port p) <->
     OperationScreen(oscr),
     ComponentPorts(oscr, p).
 
 pred isTargetPort(Port p) <->
-    isTargetTmc(p);
-    isTargetPic(p);
+    isTargetTrainControl(p);
+    isTargetPassengerDisplay(p);
     isTargetOscr(p).
 
-pred isTargetObcPort(obcPort op) <->
+pred isTargetModulePort(ModulePort op) <->
     ControlScreen(cs),
-    obcPorts(cs, op).
+    modulePorts(cs, op).
 
 pred hasArrivalEvent(Port p) <->
     allowedBubbles(p, b),
@@ -373,9 +374,9 @@ error bubbleInInvalidPort(Port p) <->
     !isTargetPort(p),
     !EmergencyBubble(b).
 
-error bubbleInInvalidObcPort(obcPort op) <->
-    obcAllowedBubbles(op, _),
-    !isTargetObcPort(op).
+error bubbleInInvalidModulePort(ModulePort op) <->
+    moduleAllowedBubbles(op, _),
+    !isTargetModulePort(op).
 
 error forbiddenDepartureBubbleExists() <->
     trainEvent(_, e),
@@ -403,7 +404,7 @@ pred isEmergencyTargetPort(Port p) <->
     isWaysidePort(p).
 
 pred isEvacuationTargetPort(Port p) <->
-    isTargetPic(p);
+    isTargetPassengerDisplay(p);
     isTargetOscr(p).
 
 pred hasEmergencyStop() <->

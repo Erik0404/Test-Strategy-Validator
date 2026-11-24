@@ -18,9 +18,9 @@ public class SemanticCoverageCalculator {
     public static boolean DEBUG_MODE = true;
 
     private static final Set<String> STATIC_RELATIONS = Set.of(
-            "train", "trainmanagementcomponent", "passengerinformationcomponent",
-            "operationscreen", "port", "tmcport", "picport", "screenport",
-            "nearobc", "farobc", "node", "component",
+            "train", "traincontrolcomponent", "passengerdisplaycomponent",
+            "operationscreen", "port", "traincontrolport", "passengerdisplayport", "screenport",
+            "computera", "computerb", "node", "component",
             "trainevent", "trainspeed", "traindoors"
     );
 

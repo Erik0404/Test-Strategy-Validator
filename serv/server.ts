@@ -21,7 +21,7 @@ function extractDeclaredRelations(metaModel: string): string[] {
   return [...names];
 }
 
-/** A metamodellben peldanyositott konkret csomopontok (pl. TMCPort, t1). Ezek NEM osztalyok. */
+/** A metamodellben peldanyositott konkret csomopontok (pl. trainControlPort, t1). Ezek NEM osztalyok. */
 function extractNodeNames(metaModel: string): string[] {
   const names = new Set<string>();
   const factPattern = /^[A-Za-z_]\w*\(([A-Za-z_]\w*)\)\.$/;
