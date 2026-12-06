@@ -304,4 +304,64 @@ a complete 'testScenarios' array that follows RULE 3.`;
   }
 });
 
+// Alapmeres: az LLM csak a kovetelmenyt kapja, metamodell, Refinery es javitasi hurok nelkul.
+app.post('/generate-plain-strategy', async (req: Request, res: Response) => {
+  try {
+    const { requirement, model } = req.body;
+    const requestedModel: string = model || DEFAULT_MODEL;
+
+    const systemMessage = `You are a test engineer for safety-critical railway software.
+Write a requirements-based test strategy for the requirement given by the user.
+1. Break the requirement into atomic conditions (inputs and states) and atomic expectations (outputs).
+2. Give rules that state which expectations are required under which conditions.
+3. Design concrete test cases so that every condition is tested both when it holds and when it does not hold,
+   and every expectation is checked at least once.
+
+Use the identifiers of the requirement text (for example class, port and message names) wherever possible.
+In "situation" list only what HOLDS in the input state of the test, one identifier per item, no negations.
+In "expected" list the messages that must or must not arrive at a port.
+
+Return a single JSON object in exactly this shape:
+{
+  "strategyData": {
+    "conditions": [{"id": "C1", "description": "<text>", "source_text": "<quote from the requirement>"}],
+    "expectations": [{"id": "E1", "description": "<text>", "source_text": "<quote from the requirement>"}],
+    "rules": [{"logic": "C1 && !C2", "result_ids": ["E1"]}]
+  },
+  "testCases": [
+    {"id": "TC1", "covers": ["C1", "!C2"], "description": "<what the test does>",
+     "situation": ["<identifier>", "<identifier>"],
+     "expected": [{"port": "<port name>", "message": "<message name>", "received": true}]}
+  ]
+}
+"covers" lists the conditions that hold ("C1") and do not hold ("!C1") in the test case.`;
+
+    const completion = await openai.chat.completions.create({
+      model: requestedModel,
+      temperature: TEMPERATURE,
+      messages: [
+        { role: "system", content: systemMessage },
+        { role: "user", content: requirement }
+      ],
+      response_format: { type: "json_object" }
+    });
+
+    const content = completion.choices[0]?.message?.content ?? '';
+    const metadata = { usage: completion.usage, servedModel: completion.model, temperature: TEMPERATURE };
+    let aiData: any;
+    try {
+      aiData = parseAnswer(content);
+    } catch (parseError: any) {
+      res.json({ formatError: `The answer was not a single valid JSON object (${parseError.message}).`,
+                 rawContent: content, ...metadata });
+      return;
+    }
+    if (aiData === null || typeof aiData !== 'object' || Array.isArray(aiData)) aiData = { answer: aiData };
+    res.json({ ...aiData, ...metadata });
+
+  } catch (error: any) {
+    res.status(502).json({ bridgeError: error.message, transient: isTransient(error) });
+  }
+});
+
 app.listen(3000, () => console.log("AI Bridge fut a 3000-es porton")); //Open port, and start the server

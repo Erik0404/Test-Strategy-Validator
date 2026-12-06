@@ -36,10 +36,14 @@ public class TestStrategyGenerator {
                               List<List<Set<String>>> modelsPerScenario, List<String> rejections, int maxAttempts) {
     }
 
-    private record Scenario(String id, List<String> covers, Map<String, Boolean> conditionValues, String description,
+    private record Scenario(String id, List<String> covers, Map<String, Truth> conditionValues, String description,
                             String facts, List<Set<String>> models) {
         boolean validated() {
             return !models.isEmpty();
+        }
+
+        boolean consistent() {
+            return !conditionValues.containsValue(Truth.ERROR);
         }
     }
 
@@ -115,8 +119,8 @@ public class TestStrategyGenerator {
             covers.removeIf(String::isEmpty);
 
             // 'covers': a szcenario altal rogzitett feltetelertekek; "C1" = teljesul, "!C1" = nem teljesul.
-            Map<String, Boolean> values = new LinkedHashMap<>();
-            Set<String> contradictory = new LinkedHashSet<>();
+            // A cimkek informacios osszevonasa negyerteku: ha egy feltetel mindket modon szerepel, ERROR.
+            Map<String, Truth> values = new LinkedHashMap<>();
             List<String> ignored = new ArrayList<>();
             for (String label : covers) {
                 boolean negated = label.startsWith("!");
@@ -125,21 +129,19 @@ public class TestStrategyGenerator {
                     ignored.add(label);
                     continue;
                 }
-                Boolean previous = values.put(condition, !negated);
-                if (previous != null && previous == negated) {
-                    contradictory.add(condition);
-                }
+                values.merge(condition, negated ? Truth.FALSE : Truth.TRUE, Truth::merge);
             }
             if (!ignored.isEmpty()) {
                 remarks.add("Scenario " + id + ": `covers` contains " + String.join(", ", ignored)
                         + ", which " + (ignored.size() == 1 ? "is not a condition ID; it is" : "are not condition IDs; "
                         + "they are") + " ignored.");
             }
-            for (String condition : contradictory) {
-                values.remove(condition);
-                remarks.add("Scenario " + id + " declares " + condition + " both as holding and as not holding; "
-                        + "it is treated as not stated.");
-            }
+            values.forEach((condition, value) -> {
+                if (value == Truth.ERROR) {
+                    remarks.add("Scenario " + id + " declares " + condition + " both as holding and as not holding "
+                            + "(error); the scenario is left out of the coverage analysis.");
+                }
+            });
             List<Set<String>> models = index < input.modelsPerScenario().size()
                     ? input.modelsPerScenario().get(index) : List.of();
             scenarios.add(new Scenario(id, covers, values, node.path("description").asText(""),
@@ -292,15 +294,17 @@ public class TestStrategyGenerator {
 
     private static void appendCoverage(StringBuilder md, StrategyData data, List<Scenario> scenarios,
                                        List<RuleLogic> logics, List<String> remarks) {
-        List<Scenario> suite = scenarios.stream().filter(Scenario::validated).toList();
+        List<Scenario> suite = scenarios.stream().filter(Scenario::validated).filter(Scenario::consistent).toList();
         md.append("## 4. Coverage\n\n");
         md.append("Coverage is measured on the validated scenarios. The condition values are the ones the LLM declared "
                 + "for a scenario in `covers` (T = holds, F = does not hold, - = not stated); Refinery verified that "
                 + "every scenario is a consistent state of the system and generated the instance models that witness "
-                + "it, but the declared values are not re-checked against the models. A rule fires in a scenario when "
-                + "its logic is true for these values.\n\n");
+                + "it, but the declared values are not re-checked against the models. Rule logic is evaluated in "
+                + "four-valued (Belnap-Dunn) logic; a scenario that declares a condition both as holding and as not "
+                + "holding is inconsistent and is left out. A rule fires in a scenario when its logic is true for "
+                + "these values.\n\n");
 
-        // fires[s][r]: az r. szabaly logikaja az s. szcenario feltetelertekeivel kiertekelve (haromerteku).
+        // fires[s][r]: az r. szabaly logikaja az s. szcenario feltetelertekeivel kiertekelve (negyerteku).
         Truth[][] fires = new Truth[suite.size()][data.rules.size()];
         for (int s = 0; s < suite.size(); s++) {
             for (int r = 0; r < data.rules.size(); r++) {
@@ -346,8 +350,8 @@ public class TestStrategyGenerator {
             Scenario scenario = suite.get(s);
             md.append("| ").append(cell(scenario.id())).append(" |");
             for (Element condition : data.conditions) {
-                Boolean value = scenario.conditionValues().get(condition.id);
-                md.append(' ').append(value == null ? "-" : value ? "T" : "F").append(" |");
+                Truth value = scenario.conditionValues().getOrDefault(condition.id, Truth.UNKNOWN);
+                md.append(' ').append(value == Truth.TRUE ? "T" : value == Truth.FALSE ? "F" : "-").append(" |");
             }
             List<String> firedRules = new ArrayList<>();
             Set<String> expected = new LinkedHashSet<>();
@@ -370,8 +374,8 @@ public class TestStrategyGenerator {
         int failing = 0;
         StringBuilder rows = new StringBuilder();
         for (Element condition : data.conditions) {
-            String holds = ids(suite, s -> Boolean.TRUE.equals(suite.get(s).conditionValues().get(condition.id)));
-            String fails = ids(suite, s -> Boolean.FALSE.equals(suite.get(s).conditionValues().get(condition.id)));
+            String holds = ids(suite, s -> suite.get(s).conditionValues().get(condition.id) == Truth.TRUE);
+            String fails = ids(suite, s -> suite.get(s).conditionValues().get(condition.id) == Truth.FALSE);
             rows.append("| ").append(cell(condition.id)).append(" | ").append(holds).append(" | ").append(fails)
                     .append(" |\n");
             if (holds.equals("-")) {

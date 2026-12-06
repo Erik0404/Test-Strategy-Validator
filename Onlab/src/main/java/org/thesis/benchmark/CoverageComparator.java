@@ -95,7 +95,7 @@ public class CoverageComparator {
         Map<String, Set<String>> manualCovered = readCoveredSets(manualCsvPath, "Req_ID", "Covered_Item_Ids");
         List<String[]> generatedRows = readRows(benchmarkCsvPath);
         Map<String, Integer> header = headerIndex(benchmarkCsvPath);
-        // Ablacio: a megszoritasok onmagukban (tervezett szcenariok nelkul) - ha a CSV tartalmazza
+        // Ablacio: a kenyszerek onmagukban (tervezett szcenariok nelkul) - ha a CSV tartalmazza
         boolean hasBase = header.containsKey("Base_Covered_Item_Ids");
 
         Agreement pooled = new Agreement();

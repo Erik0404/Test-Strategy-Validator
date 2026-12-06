@@ -43,7 +43,7 @@ public class BenchmarkRunner {
     private static final Map<String, String> DIAGNOSES = Map.of(
             "STRUCTURALLY_INFEASIBLE_NOT_NEGATIVE", "nem negativ eset, megis szerkezetileg lehetetlen",
             "CONTRADICTS_SYSTEM_RULES", "szerkezetileg lehetseges, de ellentmond a rendszer szabalyainak",
-            "CONSTRAINTS_EXCLUDE_LEGAL_STATE", "a generalt megszoritasok zarjak ki egy legalis allapotot",
+            "CONSTRAINTS_EXCLUDE_LEGAL_STATE", "a generalt kenyszerek zarjak ki egy legalis allapotot",
             "UNDECIDED", "a lehetetlenseg nem bizonyithato idoben");
 
     private final AiClient aiClient = new AiClient();
@@ -118,7 +118,7 @@ public class BenchmarkRunner {
             audit.println();
             log.println(configRecord(outputCsvPath));
             csvWriter.println("Model,Req_ID,Difficulty,New_Behaviour,Run_Index,Success,Iterations,Scenarios,"
-                    + "Infeasible_Negatives,Generated_Models,Total_Tokens,Total_Items,"
+                    + "Infeasible_Negatives,Generated_Models,Total_Tokens,Cost_USD,LLM_Latency_Ms,Validation_Ms,Total_Items,"
                     + "Covered_Items,Object_Coverage_Pct,Contributing_Models,Equivalence,"
                     + "Formal_Probes,Formal_Agreeing,Formal_Too_Weak,Formal_Too_Strict,Formal_Undecided,"
                     + "Covered_Item_Ids,Infeasible_Negative_Ids,Error_Log");
@@ -243,6 +243,9 @@ public class BenchmarkRunner {
             FormalizationChecker.Result formal = null;
             StringBuilder errorLog = new StringBuilder();
             int totalTokens = 0;
+            double totalCost = 0;
+            long llmLatencyMs = 0;
+            long validationMs = 0;
 
             ObjectCoverageCalculator.SuiteCoverage coverage =
                     ObjectCoverageCalculator.evaluate(gt, List.of());
@@ -264,6 +267,9 @@ public class BenchmarkRunner {
                 ArrayNode verdicts = entry.putArray("scenarios");
                 // Az osszes iteracio tokenje szamit, nem csak az utolsoe
                 totalTokens += rootNode.path("usage").path("total_tokens").asInt(0);
+                totalCost += rootNode.path("usage").path("cost").asDouble(0);
+                llmLatencyMs += bridgeAnswer.latencyMs();
+                long validationStarted = System.nanoTime();
                 try {
                     if (rootNode.has("formatError")) {
                         entry.put("rawContent", rootNode.path("rawContent").asText(""));
@@ -271,6 +277,9 @@ public class BenchmarkRunner {
                     }
                     entry.set("answer", withoutMetadata(rootNode));
                     ValidatedAnswer answer = validateAnswer(rootNode, metaModel, verdicts, reference);
+                    long iterationValidationMs = (System.nanoTime() - validationStarted) / 1_000_000;
+                    validationMs += iterationValidationMs;
+                    entry.put("validationMs", iterationValidationMs);
                     isValid = true;
                     scenarioCount = answer.scenarioCount();
                     generatedModelCount = answer.suite().size();
@@ -305,6 +314,9 @@ public class BenchmarkRunner {
                     }
 
                 } catch (Exception e) {
+                    long iterationValidationMs = (System.nanoTime() - validationStarted) / 1_000_000;
+                    validationMs += iterationValidationMs;
+                    entry.put("validationMs", iterationValidationMs);
                     String message = String.valueOf(e.getMessage());
                     // Vesszo nelkul csak a CSV-be kerul; az LLM szo szerint kapja (Refinery-ben ',' = AND, ';' = OR).
                     String csvSafe = message.replace("\r", " ").replace("\n", " ").replace(",", ";");
@@ -323,10 +335,10 @@ public class BenchmarkRunner {
                     excluded.stream().map(scenario -> scenario.id() + "(" + scenario.covers()
                             .replaceAll("[\\[\\]\"]", "").replace(",", ";") + ")").toList());
 
-            csvWriter.printf(Locale.US, "%s,%s,%s,%b,%d,%b,%d,%d,%d,%d,%d,%d,%d,%.2f,%d,%s,%s,%s,%s,%s,%s,%s,%s,%s%n",
+            csvWriter.printf(Locale.US, "%s,%s,%s,%b,%d,%b,%d,%d,%d,%d,%d,%.6f,%d,%d,%d,%d,%.2f,%d,%s,%s,%s,%s,%s,%s,%s,%s,%s%n",
                     model, reqId, difficulty, reference != null, runIndex, isValid, (iter - 1), scenarioCount,
                     excluded.size(), generatedModelCount,
-                    totalTokens, coverage.totalItems(),
+                    totalTokens, totalCost, llmLatencyMs, validationMs, coverage.totalItems(),
                     coverage.coveredItems(), coverage.coveragePct(), coverage.contributingModels(),
                     formal == null ? "n/a" : formal.verdict().name(),
                     formal == null ? "n/a" : String.valueOf(formal.probes()),
@@ -381,7 +393,7 @@ public class BenchmarkRunner {
             throw new IllegalStateException("missingRefineryCode is empty.");
         }
 
-        // 1) Gyors szintaktikai / nevfeloldasi ellenorzes a generalt megszoritasokra (generalas nelkul).
+        // 1) Gyors szintaktikai / nevfeloldasi ellenorzes a generalt kenyszerekre (generalas nelkul).
         String constraintsFile = metaModel + "\n" + refineryCode;
         int codeOffset = lineBreaks(metaModel + "\n");
         Files.writeString(Paths.get(CONSTRAINTS_PATH), constraintsFile);
@@ -399,7 +411,7 @@ public class BenchmarkRunner {
         }
         String trueSystem = reference == null ? metaModel : metaModel + "\n" + reference;
 
-        // Minden tesztszcenariot kulon oldunk meg a metamodell + a megszoritasok tetejen.
+        // Minden tesztszcenariot kulon oldunk meg a metamodell + a kenyszerek tetejen.
         // Az osszes elutasitott szcenariot egyszerre jelezzuk vissza, hogy egy javitasi kor eleg legyen.
         JsonNode scenarios = root.path("testScenarios");
         if (!scenarios.isArray() || scenarios.isEmpty()) {
@@ -455,8 +467,8 @@ public class BenchmarkRunner {
             } catch (UnsatisfiableProblemException | InvalidProblemException e) {
                 // Kizarni csak akkor szabad, ha a bemeneti helyzet mar a metamodell SZERKEZETEVEL (tipusok, tartalmazas,
                 // multiplicitasok, peldanyok, scope-ok; error predikatumok nelkul) is ellentmondasos, ES az LLM negativ
-                // esetnek szanta. Ami csak a rendszer szabalyaival vagy a generalt megszoritasokkal ellentmondasos
-                // (pl. tiltott kimenetet allit, vagy a megszoritas egy legalis allapotot zar ki), az bukas marad.
+                // esetnek szanta. Ami csak a rendszer szabalyaival vagy a generalt kenyszerekkel ellentmondasos
+                // (pl. tiltott kimenetet allit, vagy a kenyszer egy legalis allapotot zar ki), az bukas marad.
                 Feasibility structural = systemFeasibility(metaModel, facts, true);
                 if (structural == Feasibility.INFEASIBLE && isNegativeCase(scenario, conditionIds)) {
                     System.out.println("      " + label + " -> szerkezetileg lehetetlen negativ eset: kizarva");
@@ -558,7 +570,7 @@ public class BenchmarkRunner {
 
     private static String locate(String message, String file, int codeOffset, int factsOffset, String scenarioId) {
         // A Refinery a kozos fajl abszolut soraira hivatkozik, amit az LLM sosem latott: a hely az LLM sajat
-        // szovegere fordul (megszoritasok / adott szcenario tenyei), a hibas sor szovegevel egyutt.
+        // szovegere fordul (kenyszerek / adott szcenario tenyei), a hibas sor szovegevel egyutt.
         String[] lines = file.split("\n", -1);
         Matcher matcher = LOCATION.matcher(String.valueOf(message));
         StringBuilder located = new StringBuilder();

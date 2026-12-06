@@ -127,7 +127,7 @@ TEXT = {
                                 "Eldöntetlen", "Lefedettség [\\%]"],
         "formal_table_caption": "Az új viselkedés formalizálása. Érvényes: formálisan érvényes választ adó "
                                 "futások (sikeres/összes); a további oszlopok az érvényes válaszokat osztályozzák a "
-                                "generált megszorítások és a rejtett referenciaszabályok összevetése alapján; "
+                                "generált kényszerek és a rejtett referenciaszabályok összevetése alapján; "
                                 "Lefedettség: az érvényes futások átlagos lefedettsége a rejtett referenciával "
                                 "kiegészített rendszeren mérve.",
         "na": "n. a.",
@@ -191,7 +191,7 @@ CAPTIONS = {
                 "futás; zárójelben: a lefedettségi elemek száma; $\\dagger$: új viselkedés, a lefedettséget a "
                 "rejtett referenciával kiegészített rendszeren mérjük.",
         "fig1b": "Követelményenkénti objektumlefedettség a kézi referencia-készlet, az LLM által tervezett "
-                "tesztszcenáriók és a csak solveres abláció (generált megszorítások szcenáriók nélkül) esetén. "
+                "tesztszcenáriók és a csak solveres abláció (generált kényszerek szcenáriók nélkül) esetén. "
                 "Oszlop: a sikeres futások átlaga; pont: egyes futások; piros vonal: az összes futás átlaga, a "
                 "sikertelen futás 0\\,\\%-kal számít; a csoportok fölött: sikeres/összes futás; zárójelben: a "
                 "lefedettségi elemek száma; $\\dagger$: új viselkedés, a lefedettséget a rejtett referenciával "
@@ -208,7 +208,7 @@ CAPTIONS = {
                 "összevetve.",
         "fig5x": "Az LLM által tervezett tesztszcenáriók száma készletenként, a kézi minimális készlettel "
                  "összevetve. Sraffozva: a negatív esetként megjelölt szcenáriók, amelyek már a rendszermodellben "
-                 "(a generált megszorítások nélkül) kielégíthetetlenek; ezek kikerültek a készletből, és a "
+                 "(a generált kényszerek nélkül) kielégíthetetlenek; ezek kikerültek a készletből, és a "
                  "lefedettségbe nem számítanak bele.",
         "fig6": "Az összes követelmény lefedettségi elemei, az azonos objektumok és kapcsolatok szerint "
                 "összevonva. Cella: azon sikeres futások aránya, amelyekben a generált készlet tanúsította az "
@@ -222,7 +222,7 @@ CAPTIONS = {
                 "referencia-készlet minden elemet lefed. ¬: az objektum vagy kapcsolat hiánya; "
                 "$\\dagger$: új viselkedés.",
         "fig7": "Az új viselkedés formalizálása: az összes futás kimenete. Minden formálisan érvényes válasz "
-                "megszorításait a rejtett referenciaszabályokkal vetjük össze minden referenciahelyzetben és "
+                "kényszereit a rejtett referenciaszabályokkal vetjük össze minden referenciahelyzetben és "
                 "minden elvárt kimenetre (lehet-e igaz / lehet-e hamis); túl gyenge: megenged egy, a referencia "
                 "szerint tiltott állapotot; túl szigorú: tilt egy, a referencia szerint megengedett állapotot. "
                 "Számok: futások.",

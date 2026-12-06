@@ -2,6 +2,7 @@ package org.thesis;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.thesis.benchmark.BaselineRunner;
 import org.thesis.benchmark.BenchmarkRunner;
 import org.thesis.benchmark.CoverageComparator;
 import org.thesis.benchmark.ManualSuiteRunner;
@@ -59,6 +60,8 @@ public class Main {
             case "compare" -> runCompare(benchmarkArgument(args));
             case "plots" -> runPlots(benchmarkArgument(args));
             case "explore" -> runExplore(args);
+            case "solver" -> runSolverOnly(args);
+            case "baseline" -> runPlainLlm(args);
             case "all" -> {
                 runManual();
                 Path benchmark = runBenchmark(args);
@@ -79,6 +82,11 @@ public class Main {
                           plots      - plots [benchmark-csv]: szakdolgozatba illo abrak es tablazatok (Python)
                           explore    - explore <szcenario-fajl> [modellek szama]: a metamodell + szcenario
                                        megoldasainak kiirasa, pontosan azokkal a tenyekkel, amiket a meres lat
+                          solver     - solver [modellek szama]: alapmeres LLM nelkul, a Refinery a rendszerleirasbol
+                                       iranyitas nelkul general modelleket (alapertelmezes: 100), es merjuk a lefedettseget
+                          baseline   - baseline [modell] [futas/kovetelmeny]: alapmeres metamodell nelkul, az LLM csak a
+                                       kovetelmenyt kapja; a tesztesetek lehetosege, az elvart kimenetek helyessege es a
+                                       lefedettseg ugyanugy merve, mint a benchmarkban
                           all        - all [modell] [futas/kovetelmeny]: manual + benchmark + compare + plots
                           --lang=hu|en|both  az abrak nyelve (plots / all), alapertelmezes: both
                         Minden kimenet idobelyeggel (es a modell nevevel) a results/ mappaba kerul; compare es plots
@@ -214,6 +222,22 @@ public class Main {
             return matcher.group(1);
         }
         return name.endsWith(".csv") ? name.substring(0, name.length() - 4) : name;
+    }
+
+    private static void runSolverOnly(String[] args) throws Exception {
+        int maxModels = args.length > 1 ? Integer.parseInt(args[1]) : 100;
+        System.out.println("### Alapmeres: csak Refinery, " + maxModels + " modell ###");
+        Path csv = RESULTS.resolve("solver_only_" + STAMP + ".csv");
+        new BaselineRunner().runSolverOnly(DATASET, META_MODEL, GROUND_TRUTH, csv.toString(), maxModels);
+    }
+
+    private static void runPlainLlm(String[] args) throws Exception {
+        String model = args.length > 1 ? args[1] : DEFAULT_MODEL;
+        int runs = args.length > 2 ? Integer.parseInt(args[2]) : DEFAULT_RUNS;
+        System.out.println("### Alapmeres: csak LLM (" + model + ", " + runs + " futas) ###");
+        String modelTag = model.replaceAll("[^A-Za-z0-9.-]+", "-");
+        Path csv = RESULTS.resolve("plain_llm_" + STAMP + "_" + modelTag + ".csv");
+        new BaselineRunner().runPlainLlm(DATASET, META_MODEL, GROUND_TRUTH, csv.toString(), model, runs);
     }
 
     private static void runExplore(String[] args) throws Exception {

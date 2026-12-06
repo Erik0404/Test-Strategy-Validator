@@ -11,6 +11,7 @@ import java.util.Map;
 
 public class AiClient {
     private static final String TS_SERVER_URL = "http://localhost:3000/generate-validated-scenario";
+    private static final String PLAIN_SERVER_URL = "http://localhost:3000/generate-plain-strategy";
     private final HttpClient client;
     private final ObjectMapper mapper;
 
@@ -37,5 +38,18 @@ public class AiClient {
 
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         return response.body();
+    }
+
+    public String getPlainStrategy(String requirement, String model) throws IOException, InterruptedException {
+        // Alapmeres: csak a kovetelmeny megy at, metamodell es ellenorzes nelkul.
+        Map<String, String> payload = new HashMap<>();
+        payload.put("requirement", requirement);
+        payload.put("model", model);
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(PLAIN_SERVER_URL))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(payload)))
+                .build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString()).body();
     }
 }

@@ -12,6 +12,7 @@ import tools.refinery.language.model.problem.PredicateDefinition;
 import tools.refinery.language.model.problem.PredicateKind;
 import tools.refinery.language.model.problem.WildcardAssertionArgument;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -121,6 +122,22 @@ public class RefineryValidator {
                 result.orThrow();
                 return extractSolutions(generator);
             }
+        }
+    }
+
+    public Problem loadProblem(String filePath) throws IOException {
+        return StandaloneRefinery.getProblemLoader().loadFile(filePath);
+    }
+
+    public Set<String> generateRandomModel(Problem problem, long seed, long timeoutSeconds) {
+        // Iranyitatlan mintavetel: minden modellt kulon generator allit elo, mas veletlen maggal.
+        try (var generator = StandaloneRefinery.getGeneratorFactory().createGenerator(problem)) {
+            generator.setRandomSeed(seed);
+            generator.setMaxNumberOfSolutions(1);
+            if (generator.tryGenerateWithTimeout(timeoutSeconds, TimeUnit.SECONDS) != GeneratorResult.REQUEST_FULFILLED) {
+                return null;
+            }
+            return extractSolutions(generator).stream().findFirst().orElse(null);
         }
     }
 

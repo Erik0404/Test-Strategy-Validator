@@ -13,30 +13,46 @@ public final class RuleLogic {
     private static final Pattern TOKEN = Pattern.compile("\\s*(\\|\\||&&|[!()|&]|[A-Za-z_]\\w*)");
 
     public enum Truth {
-        TRUE, FALSE, UNKNOWN;
+        TRUE, FALSE, UNKNOWN, ERROR;
 
         public Truth not() {
-            return this == TRUE ? FALSE : this == FALSE ? TRUE : UNKNOWN;
+            return this == TRUE ? FALSE : this == FALSE ? TRUE : this;
         }
 
         public Truth and(Truth other) {
+            // Belnap-Dunn konjunkcio: also hatar az igazsag-rendezesben (FALSE < UNKNOWN, ERROR < TRUE).
             if (this == FALSE || other == FALSE) {
                 return FALSE;
             }
-            return this == TRUE && other == TRUE ? TRUE : UNKNOWN;
+            if (this == TRUE || this == other) {
+                return other;
+            }
+            return other == TRUE ? this : FALSE;
         }
 
         public Truth or(Truth other) {
+            // Belnap-Dunn diszjunkcio: felso hatar az igazsag-rendezesben.
             if (this == TRUE || other == TRUE) {
                 return TRUE;
             }
-            return this == FALSE && other == FALSE ? FALSE : UNKNOWN;
+            if (this == FALSE || this == other) {
+                return other;
+            }
+            return other == FALSE ? this : TRUE;
+        }
+
+        public Truth merge(Truth other) {
+            // Informacios osszevonas: UNKNOWN a semleges elem, egymasnak ellentmondo ertekekbol ERROR lesz.
+            if (this == UNKNOWN || this == other) {
+                return other;
+            }
+            return other == UNKNOWN ? this : ERROR;
         }
     }
 
     private final List<String> tokens = new ArrayList<>();
     private final Set<String> conditionIds = new LinkedHashSet<>();
-    private final Function<Map<String, Boolean>, Truth> expression;
+    private final Function<Map<String, Truth>, Truth> expression;
     private int position;
 
     private RuleLogic(String logic) {
@@ -63,9 +79,9 @@ public final class RuleLogic {
         return new RuleLogic(logic);
     }
 
-    public Truth evaluate(Map<String, Boolean> conditionValues) {
-        // Haromerteku (Kleene) logika: egy szcenario nem feltetlenul rogziti az osszes feltetel erteket, a nem
-        // rogzitett feltetel UNKNOWN. Igy pl. "C1 && C2" hamis, ha C1 hamis, akkor is, ha C2 ismeretlen.
+    public Truth evaluate(Map<String, Truth> conditionValues) {
+        // Negyerteku (Belnap-Dunn) logika: a nem rogzitett feltetel UNKNOWN, az ellentmondasosan rogzitett ERROR.
+        // Igy pl. "C1 && C2" hamis, ha C1 hamis, akkor is, ha C2 ismeretlen.
         return expression.apply(conditionValues);
     }
 
@@ -73,33 +89,33 @@ public final class RuleLogic {
         return conditionIds;
     }
 
-    private Function<Map<String, Boolean>, Truth> disjunction() {
-        Function<Map<String, Boolean>, Truth> result = conjunction();
+    private Function<Map<String, Truth>, Truth> disjunction() {
+        Function<Map<String, Truth>, Truth> result = conjunction();
         while (accept("||", "|", "OR")) {
-            Function<Map<String, Boolean>, Truth> left = result;
-            Function<Map<String, Boolean>, Truth> right = conjunction();
+            Function<Map<String, Truth>, Truth> left = result;
+            Function<Map<String, Truth>, Truth> right = conjunction();
             result = values -> left.apply(values).or(right.apply(values));
         }
         return result;
     }
 
-    private Function<Map<String, Boolean>, Truth> conjunction() {
-        Function<Map<String, Boolean>, Truth> result = negation();
+    private Function<Map<String, Truth>, Truth> conjunction() {
+        Function<Map<String, Truth>, Truth> result = negation();
         while (accept("&&", "&", "AND")) {
-            Function<Map<String, Boolean>, Truth> left = result;
-            Function<Map<String, Boolean>, Truth> right = negation();
+            Function<Map<String, Truth>, Truth> left = result;
+            Function<Map<String, Truth>, Truth> right = negation();
             result = values -> left.apply(values).and(right.apply(values));
         }
         return result;
     }
 
-    private Function<Map<String, Boolean>, Truth> negation() {
+    private Function<Map<String, Truth>, Truth> negation() {
         if (accept("!", "NOT")) {
-            Function<Map<String, Boolean>, Truth> inner = negation();
+            Function<Map<String, Truth>, Truth> inner = negation();
             return values -> inner.apply(values).not();
         }
         if (accept("(")) {
-            Function<Map<String, Boolean>, Truth> inner = disjunction();
+            Function<Map<String, Truth>, Truth> inner = disjunction();
             if (!accept(")")) {
                 throw new IllegalArgumentException("missing ')'");
             }
@@ -113,10 +129,7 @@ public final class RuleLogic {
             throw new IllegalArgumentException("unexpected '" + id + "'");
         }
         conditionIds.add(id);
-        return values -> {
-            Boolean value = values.get(id);
-            return value == null ? Truth.UNKNOWN : value ? Truth.TRUE : Truth.FALSE;
-        };
+        return values -> values.getOrDefault(id, Truth.UNKNOWN);
     }
 
     private boolean accept(String... options) {
