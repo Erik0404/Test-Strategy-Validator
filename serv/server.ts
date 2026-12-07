@@ -304,7 +304,7 @@ a complete 'testScenarios' array that follows RULE 3.`;
   }
 });
 
-// Alapmeres: az LLM csak a kovetelmenyt kapja, metamodell, Refinery es javitasi hurok nelkul.
+// Alapmeres: az LLM csak a kovetelmenyt kapja, minden más nélkül
 app.post('/generate-plain-strategy', async (req: Request, res: Response) => {
   try {
     const { requirement, model } = req.body;

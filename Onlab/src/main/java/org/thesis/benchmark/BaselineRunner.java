@@ -19,6 +19,7 @@ import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -36,11 +37,14 @@ public class BaselineRunner {
     private static final int MODELS_PER_TEST_CASE = 10;
     private static final int BRIDGE_ATTEMPTS = 6;
     private static final Path WORK_DIR = Path.of("build", "baseline");
-    private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z_]\\w*");
+    private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z][A-Za-z0-9]*");
     private static final Pattern NEGATION = Pattern.compile("(?i)(?:^\\s*!)|\\b(?:not|no|without)\\b");
     private static final Pattern SITUATION_CLASS = Pattern.compile(
             "^\\s*class\\s+(\\w+)\\s+extends\\s+(Event|Speed|StoppingWindowStatus|DoorState|EmergencyCause)\\b",
             Pattern.MULTILINE);
+    private static final Pattern EVENT_BODY = Pattern.compile("^\\s*class\\s+(\\w+)\\s+extends\\s+Event\\s*\\{([^}]*)\\}",
+            Pattern.MULTILINE);
+    private static final Pattern CONTAINS = Pattern.compile("contains\\s+(\\w+)\\s*\\[");
     private static final Pattern MESSAGE_CLASS = Pattern.compile("^\\s*class\\s+(\\w+)\\s+extends\\s+\\w*Bubble\\b",
             Pattern.MULTILINE);
     private static final Pattern PORT_FACT = Pattern.compile("^\\s*(Port|ModulePort)\\((\\w+)\\)\\.", Pattern.MULTILINE);
@@ -48,6 +52,11 @@ public class BaselineRunner {
             "TrainControlComponent", "trainControlPort",
             "PassengerDisplayComponent", "passengerDisplayPort",
             "OperationScreen", "screenPort");
+    private static final String PLAIN_HEADER = "Model,Req_ID,Difficulty,New_Behaviour,Run_Index,Format_OK,Conditions,"
+            + "Expectations,Rules,Test_Cases,Expressible,Feasible,Impossible,Undecided,Expected_Outputs,Outputs_Correct,"
+            + "Outputs_Wrong,Outputs_Undecided,Outputs_Unknown_Name,Declared_Condition_Pct,Declared_Rule_Pct,"
+            + "Declared_Expectation_Pct,Generated_Models,Total_Items,Covered_Items,Object_Coverage_Pct,Total_Tokens,"
+            + "Cost_USD,LLM_Latency_Ms,Validation_Ms,Covered_Item_Ids,Note";
 
     private final ObjectMapper mapper = new ObjectMapper();
     private final RefineryValidator validator = new RefineryValidator();
@@ -57,7 +66,7 @@ public class BaselineRunner {
     }
 
     private record Vocabulary(Set<String> events, Set<String> situationClasses, Set<String> messages,
-                              Set<String> ports, Set<String> modulePorts) {
+                              Set<String> ports, Set<String> modulePorts, Map<String, Set<String>> containers) {
     }
 
     public void runSolverOnly(String datasetPath, String metaModelPath, String groundTruthPath, String outputCsvPath,
@@ -128,11 +137,7 @@ public class BaselineRunner {
 
         try (PrintWriter csv = new PrintWriter(new FileWriter(outputCsvPath));
              PrintWriter log = new PrintWriter(new FileWriter(logPath.toFile()))) {
-            csv.println("Model,Req_ID,Difficulty,New_Behaviour,Run_Index,Format_OK,Conditions,Expectations,Rules,"
-                    + "Test_Cases,Expressible,Feasible,Impossible,Undecided,Expected_Outputs,Outputs_Correct,"
-                    + "Outputs_Wrong,Outputs_Undecided,Outputs_Unknown_Name,Declared_Condition_Pct,"
-                    + "Declared_Rule_Pct,Declared_Expectation_Pct,Generated_Models,Total_Items,Covered_Items,"
-                    + "Object_Coverage_Pct,Total_Tokens,Cost_USD,LLM_Latency_Ms,Validation_Ms,Covered_Item_Ids,Note");
+            csv.println(PLAIN_HEADER);
 
             for (Map<String, String> requirement : requirements) {
                 String reqId = requirement.get("id");
@@ -169,39 +174,114 @@ public class BaselineRunner {
                         csv.flush();
                         continue;
                     }
-                    entry.set("answer", root);
-
-                    long validationStarted = System.nanoTime();
-                    List<Set<String>> suite = new ArrayList<>();
-                    int[] counts = new int[9];
-                    ArrayNode verdicts = entry.putArray("testCaseVerdicts");
-                    for (JsonNode testCase : root.path("testCases")) {
-                        ObjectNode verdict = verdicts.addObject();
-                        verdict.put("id", testCase.path("id").asText());
-                        checkTestCase(testCase, system, vocabulary, suite, counts, verdict);
-                    }
-                    long validationMs = (System.nanoTime() - validationStarted) / 1_000_000;
-                    ObjectCoverageCalculator.SuiteCoverage coverage = ObjectCoverageCalculator.evaluate(gt, suite);
-                    double[] declared = declaredCoverage(root.path("strategyData"), root.path("testCases"));
-                    entry.put("validationMs", validationMs);
-                    entry.put("coveragePct", coverage.coveragePct());
+                    csv.println(evaluateAnswer(prefix, gt, system, vocabulary, root, tokens, cost, latencyMs, entry));
+                    csv.flush();
                     log.println(mapper.writeValueAsString(entry));
                     log.flush();
-
-                    JsonNode strategy = root.path("strategyData");
-                    csv.printf(Locale.US, "%s,true,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.2f,%.2f,%.2f,%d,%d,%d,%.2f,"
-                                    + "%d,%.6f,%d,%d,%s,%n",
-                            prefix, strategy.path("conditions").size(), strategy.path("expectations").size(),
-                            strategy.path("rules").size(), root.path("testCases").size(),
-                            counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], counts[7],
-                            counts[8], declared[0], declared[1], declared[2], suite.size(), coverage.totalItems(),
-                            coverage.coveredItems(), coverage.coveragePct(), tokens, cost, latencyMs, validationMs,
-                            String.join(";", coverage.coveredIds()));
-                    csv.flush();
                 }
             }
         }
         System.out.println("[baseline] Eredmeny: " + outputCsvPath + ", naplo: " + logPath);
+    }
+
+    public void reevaluatePlainLlm(String logPath, String metaModelPath, String groundTruthPath) throws Exception {
+        // A naplozott valaszokat a jelenlegi lekepezessel ertekeli ujra, uj LLM-hivas nelkul. Ahol egyik teszteset
+        // tenyei sem valtoztak, a korabbi sort es naplobejegyzest valtozatlanul atvesszuk.
+        String metaModel = Files.readString(Path.of(metaModelPath));
+        Map<String, RequirementGroundTruth> groundTruth = RequirementGroundTruth.load(groundTruthPath);
+        Vocabulary vocabulary = vocabulary(metaModel);
+        Path oldLog = Path.of(logPath);
+        String oldName = oldLog.getFileName().toString();
+        Path oldCsv = oldLog.resolveSibling(oldName.replaceFirst("^plain_llm_log_", "plain_llm_")
+                .replaceFirst("\\.jsonl$", ".csv"));
+        Path newLog = oldLog.resolveSibling(oldName.replaceFirst("\\.jsonl$", "_reeval.jsonl"));
+        Path newCsv = oldCsv.resolveSibling(oldCsv.getFileName().toString().replaceFirst("\\.csv$", "_reeval.csv"));
+
+        Map<String, String> oldRows = new HashMap<>();
+        List<String> oldLines = Files.readAllLines(oldCsv);
+        for (String row : oldLines.subList(1, oldLines.size())) {
+            String[] cells = row.split(",", -1);
+            oldRows.put(cells[1] + "#" + cells[4], row);
+        }
+        int rechecked = 0;
+        try (PrintWriter csv = new PrintWriter(new FileWriter(newCsv.toFile()));
+             PrintWriter log = new PrintWriter(new FileWriter(newLog.toFile()))) {
+            csv.println(PLAIN_HEADER);
+            for (String line : Files.readAllLines(oldLog)) {
+                if (line.isBlank()) {
+                    continue;
+                }
+                JsonNode old = mapper.readTree(line);
+                String reqId = old.path("req").asText();
+                int run = old.path("run").asInt();
+                String oldRow = oldRows.get(reqId + "#" + run);
+                JsonNode root = old.path("answer");
+                if (!root.path("testCases").isArray() || sameFacts(root, old.path("testCaseVerdicts"), vocabulary)) {
+                    csv.println(oldRow);
+                    log.println(line);
+                    continue;
+                }
+                rechecked++;
+                System.out.println("[baseline-reeval] " + reqId + " / " + run + ". futas ujraertekelese");
+                RequirementGroundTruth gt = groundTruth.get(reqId);
+                ObjectNode entry = mapper.createObjectNode();
+                entry.put("req", reqId);
+                entry.put("run", run);
+                entry.put("latencyMs", old.path("latencyMs").asLong());
+                entry.set("usage", old.path("usage"));
+                entry.put("servedModel", old.path("servedModel").asText());
+                entry.put("reevaluated", true);
+                String prefix = String.join(",", Arrays.copyOfRange(oldRow.split(",", -1), 0, 5));
+                csv.println(evaluateAnswer(prefix, gt, trueSystem(metaModel, gt), vocabulary, root,
+                        old.path("usage").path("total_tokens").asInt(0), old.path("usage").path("cost").asDouble(0),
+                        old.path("latencyMs").asLong(), entry));
+                csv.flush();
+                log.println(mapper.writeValueAsString(entry));
+                log.flush();
+            }
+        }
+        System.out.println("[baseline-reeval] " + rechecked + " futas ujraertekelve. Eredmeny: " + newCsv
+                + ", naplo: " + newLog);
+    }
+
+    private static boolean sameFacts(JsonNode root, JsonNode verdicts, Vocabulary vocabulary) {
+        int index = 0;
+        for (JsonNode testCase : root.path("testCases")) {
+            String facts = situationFacts(testCase.path("situation"), vocabulary);
+            if (!(facts == null ? "" : facts).equals(verdicts.path(index++).path("facts").asText(""))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private String evaluateAnswer(String prefix, RequirementGroundTruth gt, String system, Vocabulary vocabulary,
+                                  JsonNode root, int tokens, double cost, long latencyMs, ObjectNode entry) {
+        entry.set("answer", root);
+        long validationStarted = System.nanoTime();
+        List<Set<String>> suite = new ArrayList<>();
+        int[] counts = new int[9];
+        ArrayNode verdicts = entry.putArray("testCaseVerdicts");
+        for (JsonNode testCase : root.path("testCases")) {
+            ObjectNode verdict = verdicts.addObject();
+            verdict.put("id", testCase.path("id").asText());
+            checkTestCase(testCase, system, vocabulary, suite, counts, verdict);
+        }
+        long validationMs = (System.nanoTime() - validationStarted) / 1_000_000;
+        ObjectCoverageCalculator.SuiteCoverage coverage = ObjectCoverageCalculator.evaluate(gt, suite);
+        double[] declared = declaredCoverage(root.path("strategyData"), root.path("testCases"));
+        entry.put("validationMs", validationMs);
+        entry.put("coveragePct", coverage.coveragePct());
+
+        JsonNode strategy = root.path("strategyData");
+        return String.format(Locale.US, "%s,true,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.2f,%.2f,%.2f,%d,%d,%d,%.2f,"
+                        + "%d,%.6f,%d,%d,%s,",
+                prefix, strategy.path("conditions").size(), strategy.path("expectations").size(),
+                strategy.path("rules").size(), root.path("testCases").size(),
+                counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], counts[7],
+                counts[8], declared[0], declared[1], declared[2], suite.size(), coverage.totalItems(),
+                coverage.coveredItems(), coverage.coveragePct(), tokens, cost, latencyMs, validationMs,
+                String.join(";", coverage.coveredIds()));
     }
 
     private void checkTestCase(JsonNode testCase, String system, Vocabulary vocabulary, List<Set<String>> suite,
@@ -295,9 +375,21 @@ public class BaselineRunner {
         if (classes.isEmpty()) {
             return null;
         }
+        // Ha a helyzet nem nevez meg esemenyt, de a megnevezett allapotokat csak egyfele esemeny tartalmazhatja
+        // (pl. ZeroSpeed csak Arrival-ben lehet), azt is felvesszuk. A Refinery is erre jutna, igy viszont a
+        // vizsgalatok idokorlaton belul eldolnek.
+        List<String> ordered = new ArrayList<>();
+        if (classes.stream().noneMatch(vocabulary.events()::contains)) {
+            Set<String> candidates = new LinkedHashSet<>(vocabulary.events());
+            classes.forEach(cls -> candidates.retainAll(vocabulary.containers().getOrDefault(cls, Set.of())));
+            if (candidates.size() == 1) {
+                ordered.addAll(candidates);
+            }
+        }
+        ordered.addAll(classes);
         StringBuilder facts = new StringBuilder();
         int index = 0;
-        for (String cls : classes) {
+        for (String cls : ordered) {
             String node = "evalObj" + (++index);
             facts.append(cls).append('(').append(node).append(").\n");
             if (vocabulary.events().contains(cls)) {
@@ -483,11 +575,27 @@ public class BaselineRunner {
     private static Vocabulary vocabulary(String metaModel) {
         Set<String> events = new LinkedHashSet<>();
         Set<String> situationClasses = new LinkedHashSet<>();
+        Map<String, String> parents = new HashMap<>();
         Matcher situation = SITUATION_CLASS.matcher(metaModel);
         while (situation.find()) {
             situationClasses.add(situation.group(1));
+            parents.put(situation.group(1), situation.group(2));
             if (situation.group(2).equals("Event")) {
                 events.add(situation.group(1));
+            }
+        }
+        // Melyik esemenytipus melyik allapotosztalyt tartalmazhatja (a tartalmazott tipus vagy annak alosztalyai).
+        Map<String, Set<String>> containers = new HashMap<>();
+        Matcher event = EVENT_BODY.matcher(metaModel);
+        while (event.find()) {
+            Matcher contained = CONTAINS.matcher(event.group(2));
+            while (contained.find()) {
+                String type = contained.group(1);
+                for (String cls : situationClasses) {
+                    if (cls.equals(type) || type.equals(parents.get(cls))) {
+                        containers.computeIfAbsent(cls, key -> new LinkedHashSet<>()).add(event.group(1));
+                    }
+                }
             }
         }
         Set<String> messages = new LinkedHashSet<>();
@@ -501,6 +609,6 @@ public class BaselineRunner {
         while (port.find()) {
             (port.group(1).equals("ModulePort") ? modulePorts : ports).add(port.group(2));
         }
-        return new Vocabulary(events, situationClasses, messages, ports, modulePorts);
+        return new Vocabulary(events, situationClasses, messages, ports, modulePorts, containers);
     }
 }

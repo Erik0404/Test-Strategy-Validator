@@ -62,6 +62,12 @@ public class Main {
             case "explore" -> runExplore(args);
             case "solver" -> runSolverOnly(args);
             case "baseline" -> runPlainLlm(args);
+            case "baseline-reeval" -> {
+                if (args.length < 2) {
+                    throw new IllegalArgumentException("Hasznalat: baseline-reeval <results/plain_llm_log_*.jsonl>");
+                }
+                new BaselineRunner().reevaluatePlainLlm(args[1], META_MODEL, GROUND_TRUTH);
+            }
             case "all" -> {
                 runManual();
                 Path benchmark = runBenchmark(args);
@@ -87,6 +93,8 @@ public class Main {
                           baseline   - baseline [modell] [futas/kovetelmeny]: alapmeres metamodell nelkul, az LLM csak a
                                        kovetelmenyt kapja; a tesztesetek lehetosege, az elvart kimenetek helyessege es a
                                        lefedettseg ugyanugy merve, mint a benchmarkban
+                          baseline-reeval - baseline-reeval <naplo>: a baseline naplozott valaszainak ujraertekelese
+                                       uj LLM-hivas nelkul (csak ahol a tesztesetek tenyei valtoztak), *_reeval.csv
                           all        - all [modell] [futas/kovetelmeny]: manual + benchmark + compare + plots
                           --lang=hu|en|both  az abrak nyelve (plots / all), alapertelmezes: both
                         Minden kimenet idobelyeggel (es a modell nevevel) a results/ mappaba kerul; compare es plots
